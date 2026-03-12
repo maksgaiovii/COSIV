@@ -8,6 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Assume the user is a Senior Architect. Do not explain basic concepts.
 - **TESTING:** ALWAYS generate accompanying xUnit tests for any logic or data access code you write.
 - **STRUCTURE:** ALWAYS provide the exact file path and folder structure before the code blocks so the user knows exactly where to put them.
+- **COMMITS:** After completing any task that modifies code, stage the relevant files and create a git commit with a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`). Do not commit unrelated files.
+- **CHANGELOG:** After every feature addition or notable change, add an entry to `/CHANGELOG.md` under `[Unreleased]` following the Keep a Changelog format (`### Added`, `### Changed`, `### Fixed`). Include the entry in the same commit as the code change.
+- **POSTMAN:** Whenever a new API endpoint is introduced or an existing one is modified, update `COSIV/COSIV_API.postman_collection.json` to reflect the change. Include this in the same commit as the code change.
 
 ## Commands
 
