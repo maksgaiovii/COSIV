@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "COSIV", "COSIV\COSIV.csproj", "{8227613C-9D87-4077-B3F4-9E04C90FAAB0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "COSIV.Tests", "COSIV.Tests\COSIV.Tests.csproj", "{45482F34-D003-4410-BF62-BFFB21302A77}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8227613C-9D87-4077-B3F4-9E04C90FAAB0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8227613C-9D87-4077-B3F4-9E04C90FAAB0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8227613C-9D87-4077-B3F4-9E04C90FAAB0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8227613C-9D87-4077-B3F4-9E04C90FAAB0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{45482F34-D003-4410-BF62-BFFB21302A77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{45482F34-D003-4410-BF62-BFFB21302A77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{45482F34-D003-4410-BF62-BFFB21302A77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{45482F34-D003-4410-BF62-BFFB21302A77}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

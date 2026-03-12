@@ -1,0 +1,96 @@
+<div class="p-8 max-w-6xl mx-auto">
+
+  <a [routerLink]="['/library']" class="text-sm text-indigo-600 hover:underline mb-6 inline-block">← Back to Library</a>
+
+  @if (book()) {
+    <h1 class="text-2xl font-bold text-gray-800 mb-1">{{ book()!.title }}</h1>
+    <p class="text-sm text-gray-500 mb-8">{{ book()!.author }}</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+      <!-- Left: Progress -->
+      <div class="bg-white rounded-xl shadow-sm p-6 flex flex-col gap-6">
+        <h2 class="text-lg font-semibold text-gray-700">Progress</h2>
+
+        <form [formGroup]="progressForm" (ngSubmit)="saveProgress()" class="flex flex-col gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+            <select formControlName="status"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              @for (opt of statusOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Current Chapter</label>
+            <input type="text" formControlName="currentChapter" placeholder="e.g. Chapter 5"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" [disabled]="progressForm.invalid"
+              class="px-6 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+              Save Progress
+            </button>
+          </div>
+        </form>
+
+        <div class="border-t pt-4 text-sm text-gray-500 space-y-1">
+          <p><span class="font-medium text-gray-700">Required Energy:</span> {{ book()!.requiredEnergyLevel }}/10</p>
+          @if (book()!.currentChapter) {
+            <p><span class="font-medium text-gray-700">Last Chapter:</span> {{ book()!.currentChapter }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- Right: Insights -->
+      <div class="bg-white rounded-xl shadow-sm p-6 flex flex-col gap-6">
+        <h2 class="text-lg font-semibold text-gray-700">Insights</h2>
+
+        <form [formGroup]="insightForm" (ngSubmit)="addInsight()" class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Chapter Reference</label>
+            <input type="text" formControlName="chapterReference" placeholder="e.g. Chapter 3"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Insight</label>
+            <textarea formControlName="content" rows="3" placeholder="Key takeaway..."
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" [disabled]="insightForm.invalid"
+              class="px-6 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+              + Add Insight
+            </button>
+          </div>
+        </form>
+
+        <div class="flex flex-col gap-3">
+          @if (insights().length === 0) {
+            <p class="text-sm text-gray-400 text-center py-4">No insights yet.</p>
+          }
+          @for (insight of insights(); track insight.id) {
+            <div class="border border-gray-100 rounded-lg p-4 flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-indigo-600">{{ insight.chapterReference }}</span>
+                <button (click)="deleteInsight(insight.id)"
+                  class="text-xs text-red-400 hover:text-red-600 font-medium transition-colors">
+                  Delete
+                </button>
+              </div>
+              <p class="text-sm text-gray-700">{{ insight.content }}</p>
+              <span class="text-xs text-gray-400">{{ insight.createdAt | slice:0:10 }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+  } @else {
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center text-gray-400 text-sm">Loading...</div>
+  }
+
+</div>

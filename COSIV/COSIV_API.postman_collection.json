@@ -1,0 +1,310 @@
+{
+  "info": {
+    "_postman_id": "c051v-api-collection-v1",
+    "name": "COSIV API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5247",
+      "type": "string"
+    },
+    {
+      "key": "energyLogId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "insightId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "EnergyLogs",
+      "item": [
+        {
+          "name": "Create EnergyLog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set('energyLogId', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mentalEnergyLevel\": 7,\n  \"physicalEnergyLevel\": 8,\n  \"notes\": \"Morning session — focused and calm.\",\n  \"timestamp\": \"2024-06-01T08:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs"]
+            }
+          }
+        },
+        {
+          "name": "Get All EnergyLogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs"]
+            }
+          }
+        },
+        {
+          "name": "Get EnergyLog by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update EnergyLog",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mentalEnergyLevel\": 6,\n  \"physicalEnergyLevel\": 9,\n  \"notes\": \"Afternoon boost — after workout.\",\n  \"timestamp\": \"2024-06-01T14:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Energy Trends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs/trends?days=7",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs", "trends"],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete EnergyLog",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+            }
+          }
+        }
+      ]
+    }
+    ,
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "Create Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set('bookId', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"status\": 0,\n  \"requiredEnergyLevel\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books"]
+            }
+          }
+        },
+        {
+          "name": "Get All Books",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books"]
+            }
+          }
+        },
+        {
+          "name": "Get Book by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Book",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"status\": 2,\n  \"requiredEnergyLevel\": 5,\n  \"currentChapter\": \"Chapter 12\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Book",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "BookInsights",
+      "item": [
+        {
+          "name": "Create Insight",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set('insightId', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterReference\": \"Chapter 3\",\n  \"content\": \"Key principle: functions should do one thing and do it well.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}", "insights"]
+            }
+          }
+        },
+        {
+          "name": "Get Insights by Book",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}", "insights"]
+            }
+          }
+        },
+        {
+          "name": "Delete Insight",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights/{{insightId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}", "insights", "{{insightId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AiAssistant",
+      "item": [
+        {
+          "name": "Get Daily Insight",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistant/daily",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assistant", "daily"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

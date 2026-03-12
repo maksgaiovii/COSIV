@@ -1,0 +1,26 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Angular
+dist/
+.angular/
+node_modules/
+
+# Environment & secrets
+**/appsettings.*.json
+!**/appsettings.json
+!**/appsettings.Development.json
+secrets.json
+
+# IDE
+.idea/
+.vscode/
+*.DS_Store
+
+# Logs
+*.log

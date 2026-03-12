@@ -1,0 +1,109 @@
+<div class="p-8 max-w-6xl mx-auto">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">Library</h1>
+
+  <!-- Stats -->
+  <div class="flex gap-4 mb-8">
+    <div class="flex-1 bg-white rounded-xl shadow-sm p-5 flex items-center gap-4">
+      <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+        {{ currentlyReadingCount() }}
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Currently Reading</p>
+        <p class="text-base font-semibold text-gray-800">{{ currentlyReadingCount() }} book{{ currentlyReadingCount() !== 1 ? 's' : '' }}</p>
+      </div>
+    </div>
+    <div class="flex-1 bg-white rounded-xl shadow-sm p-5 flex items-center gap-4">
+      <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-lg">
+        {{ finishedCount() }}
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Finished</p>
+        <p class="text-base font-semibold text-gray-800">{{ finishedCount() }} book{{ finishedCount() !== 1 ? 's' : '' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Book Form -->
+  <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+    <h2 class="text-lg font-semibold text-gray-700 mb-4">Add Book</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+
+      <div class="lg:col-span-2">
+        <label class="block text-xs font-medium text-gray-500 mb-1">Title</label>
+        <input type="text" formControlName="title" placeholder="Book title"
+          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-1">Author</label>
+        <input type="text" formControlName="author" placeholder="Author"
+          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+        <select formControlName="status"
+          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-1">⚡ Min Energy (1–10)</label>
+        <input type="number" formControlName="requiredEnergyLevel" min="1" max="10"
+          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+
+      <div class="lg:col-span-5 flex justify-end">
+        <button type="submit" [disabled]="form.invalid"
+          class="px-6 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+          + Add Book
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Book Grid -->
+  @if (books().length === 0) {
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center text-gray-400 text-sm">
+      No books yet. Add your first one!
+    </div>
+  }
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    @for (book of books(); track book.id) {
+      <div class="bg-white rounded-xl shadow-sm p-5 flex flex-col gap-3">
+        <div>
+          <h3 class="text-base font-bold text-gray-800 leading-tight">{{ book.title }}</h3>
+          <p class="text-sm text-gray-500 mt-0.5">{{ book.author }}</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select
+            [value]="book.status"
+            (change)="onStatusChange(book.id, $any($event.target).value)"
+            class="text-xs font-medium px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-400 appearance-none {{ statusSelectColors[book.status] }}">
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
+            ⚡ Energy {{ book.requiredEnergyLevel }}/10
+          </span>
+        </div>
+        <div class="mt-auto flex justify-between items-center">
+          <a [routerLink]="['/library', book.id]"
+            class="text-xs text-indigo-600 hover:text-indigo-800 font-medium transition-colors">
+            View Details →
+          </a>
+          <button (click)="delete(book.id)"
+            class="text-xs text-red-400 hover:text-red-600 font-medium transition-colors">
+            Delete
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
