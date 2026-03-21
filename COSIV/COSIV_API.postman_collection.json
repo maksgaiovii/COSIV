@@ -290,6 +290,48 @@
       ]
     },
     {
+      "name": "YouTube",
+      "item": [
+        {
+          "name": "Get Auth URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/youtube/auth-url",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "youtube", "auth-url"]
+            }
+          }
+        },
+        {
+          "name": "OAuth Callback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/youtube/callback?code=REPLACE_WITH_CODE",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "youtube", "callback"],
+              "query": [{ "key": "code", "value": "REPLACE_WITH_CODE" }]
+            }
+          }
+        },
+        {
+          "name": "Get My Playlists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/youtube/playlists",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "youtube", "playlists"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "AiAssistant",
       "item": [
         {

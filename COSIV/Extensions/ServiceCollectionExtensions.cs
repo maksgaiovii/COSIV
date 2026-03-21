@@ -1,4 +1,5 @@
-﻿using COSIV.Repositories;
+﻿using COSIV.Models;
+using COSIV.Repositories;
 using COSIV.Services;
 using COSIV.Settings;
 using Microsoft.Extensions.Options;
@@ -33,6 +34,8 @@ public static class ServiceCollectionExtensions
         services.Configure<GroqApiSettings>(configuration.GetSection("GroqApi"));
         services.AddHttpClient<IGroqApiClient, GroqApiClient>();
         services.AddScoped<IAssistantService, AssistantService>();
+
+        services.AddScoped<IYouTubeService, YouTubeService>();
 
         return services;
     }

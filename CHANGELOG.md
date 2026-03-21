@@ -8,7 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- YouTube Backlog module (planned).
+- **YouTube Integration (Phase 3):** Google OAuth 2.0 flow with `GET /api/v1/youtube/auth-url`, `GET /api/v1/youtube/callback`, and `GET /api/v1/youtube/playlists` endpoints.
+- `IntegrationTokens` MongoDB model for persisting OAuth access/refresh tokens per provider.
+- `YouTubePlaylistDto` record for playlist response shape.
 - Google Calendar integration (planned).
 
 ## [0.1.0-alpha] - 2026-03-12
