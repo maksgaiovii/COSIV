@@ -33,7 +33,11 @@ public class YouTubeService(IConfiguration configuration, IMongoRepository<Integ
     {
         var flow = CreateFlow();
         TokenResponse tokenResponse = await flow.ExchangeCodeForTokenAsync("user", code, RedirectUri, ct);
+        await SaveTokenAsync(tokenResponse, ct);
+    }
 
+    public async Task SaveTokenAsync(TokenResponse tokenResponse, CancellationToken ct = default)
+    {
         var existing = (await tokenRepo.GetAllAsync(ct))
             .FirstOrDefault(t => t.Provider == Provider);
 
