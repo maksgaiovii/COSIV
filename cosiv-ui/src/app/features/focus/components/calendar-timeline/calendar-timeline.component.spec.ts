@@ -189,6 +189,35 @@ describe('CalendarTimelineComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeNull();
   });
 
+  // ── Direct text input ─────────────────────────────────────────────────
+
+  it('onTimeInput updates signals and form when value is valid', () => {
+    mockService._eventsSignal.set([mockEvent('ev1')]);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
+    fixture.detectChanges();
+
+    const fakeEvent = { target: { value: '14:45' } } as unknown as Event;
+    component.onTimeInput('start', fakeEvent);
+
+    expect(component.startHour()).toBe(14);
+    expect(component.startMin()).toBe(45);
+    expect(component.startTimeText()).toBe('14:45');
+    expect(component.editForm.get('startTime')!.value).toContain('T14:45');
+  });
+
+  it('onTimeInput ignores invalid values', () => {
+    mockService._eventsSignal.set([mockEvent('ev1')]);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
+    fixture.detectChanges();
+
+    const before = component.startHour();
+    const fakeEvent = { target: { value: 'not-a-time' } } as unknown as Event;
+    component.onTimeInput('start', fakeEvent);
+    expect(component.startHour()).toBe(before);
+  });
+
   // ── toDatetimeLocal helper ─────────────────────────────────────────────
 
   it('toDatetimeLocal should return YYYY-MM-DDTHH:mm format', () => {

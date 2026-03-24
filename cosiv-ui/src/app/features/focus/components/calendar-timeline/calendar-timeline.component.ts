@@ -28,15 +28,18 @@ export class CalendarTimelineComponent {
   readonly saving        = signal(false);
 
   // Drum picker state
-  readonly startHour = signal(0);
-  readonly startMin  = signal(0);
-  readonly endHour   = signal(0);
-  readonly endMin    = signal(0);
+  readonly startHour     = signal(0);
+  readonly startMin      = signal(0);
+  readonly endHour       = signal(0);
+  readonly endMin        = signal(0);
+
+  // Editable text display (kept in sync with drum signals)
+  readonly startTimeText = signal('00:00');
+  readonly endTimeText   = signal('00:00');
 
   readonly hours   = Array.from({ length: 24 }, (_, i) => i);
   readonly minutes = Array.from({ length: 60 }, (_, i) => i);
 
-  // Scroll container refs (resolved after modal renders)
   readonly startHourEl = viewChild<ElementRef<HTMLElement>>('startHourEl');
   readonly startMinEl  = viewChild<ElementRef<HTMLElement>>('startMinEl');
   readonly endHourEl   = viewChild<ElementRef<HTMLElement>>('endHourEl');
@@ -96,13 +99,14 @@ export class CalendarTimelineComponent {
     this.startMin.set(d1.getMinutes());
     this.endHour.set(d2.getHours());
     this.endMin.set(d2.getMinutes());
+    this.startTimeText.set(`${this.pad(d1.getHours())}:${this.pad(d1.getMinutes())}`);
+    this.endTimeText.set(`${this.pad(d2.getHours())}:${this.pad(d2.getMinutes())}`);
     this.editForm.patchValue({
       summary:     event.summary,
       description: event.description,
       startTime:   this.toDatetimeLocal(event.start),
       endTime:     this.toDatetimeLocal(event.end)
     });
-    // Scroll drums after Angular renders the modal
     setTimeout(() => {
       this._scrollTo(this.startHourEl()?.nativeElement, d1.getHours());
       this._scrollTo(this.startMinEl()?.nativeElement, d1.getMinutes());
@@ -132,11 +136,12 @@ export class CalendarTimelineComponent {
     });
   }
 
+  /** Fired when a drum column scrolls horizontally */
   onDrumScroll(field: 'startHour' | 'startMin' | 'endHour' | 'endMin', el: HTMLElement): void {
     clearTimeout(this._scrollTimers[field]);
     this._scrollTimers[field] = setTimeout(() => {
       const max = field.endsWith('Hour') ? 23 : 59;
-      const val = Math.min(max, Math.max(0, Math.round(el.scrollTop / 32)));
+      const val = Math.min(max, Math.max(0, Math.round(el.scrollLeft / 32)));
       if      (field === 'startHour') this.startHour.set(val);
       else if (field === 'startMin')  this.startMin.set(val);
       else if (field === 'endHour')   this.endHour.set(val);
@@ -145,15 +150,46 @@ export class CalendarTimelineComponent {
     }, 80);
   }
 
+  /** Smooth-scroll a drum to an item by value when user clicks it */
   clickDrum(el: HTMLElement, value: number): void {
-    el.scrollTo({ top: value * 32, behavior: 'smooth' });
+    el.scrollTo({ left: value * 32, behavior: 'smooth' });
   }
 
-  /** ISO → "YYYY-MM-DDTHH:mm" in local time for datetime-local input */
+  /** Direct text input — accepted on blur/enter; updates drums + form */
+  onTimeInput(which: 'start' | 'end', event: Event): void {
+    const raw   = (event.target as HTMLInputElement).value.trim();
+    const match = raw.match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return;
+    const h = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10);
+    if (h > 23 || m > 59) return;
+
+    if (which === 'start') {
+      this.startHour.set(h);
+      this.startMin.set(m);
+    } else {
+      this.endHour.set(h);
+      this.endMin.set(m);
+    }
+    this._syncTimeToForm(which);
+    // Scroll drums to reflect typed value
+    setTimeout(() => {
+      if (which === 'start') {
+        this._scrollTo(this.startHourEl()?.nativeElement, h);
+        this._scrollTo(this.startMinEl()?.nativeElement, m);
+      } else {
+        this._scrollTo(this.endHourEl()?.nativeElement, h);
+        this._scrollTo(this.endMinEl()?.nativeElement, m);
+      }
+    });
+  }
+
+  pad(n: number): string { return String(n).padStart(2, '0'); }
+
+  /** ISO → "YYYY-MM-DDTHH:mm" in local time */
   toDatetimeLocal(iso: string): string {
-    const d   = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${this.pad(d.getMonth() + 1)}-${this.pad(d.getDate())}T${this.pad(d.getHours())}:${this.pad(d.getMinutes())}`;
   }
 
   /** datetime-local value → UTC ISO string */
@@ -167,12 +203,13 @@ export class CalendarTimelineComponent {
     const m        = which === 'start' ? this.startMin()  : this.endMin();
     const existing = (this.editForm.get(ctrl)!.value as string) ?? '';
     const datePart = existing.split('T')[0] ?? '';
-    const pad      = (n: number) => String(n).padStart(2, '0');
-    this.editForm.patchValue({ [ctrl]: `${datePart}T${pad(h)}:${pad(m)}` });
+    this.editForm.patchValue({ [ctrl]: `${datePart}T${this.pad(h)}:${this.pad(m)}` });
+    if (which === 'start') this.startTimeText.set(`${this.pad(h)}:${this.pad(m)}`);
+    else                   this.endTimeText.set(`${this.pad(h)}:${this.pad(m)}`);
   }
 
   private _scrollTo(el: HTMLElement | undefined, index: number): void {
-    el?.scrollTo({ top: index * 32 });
+    el?.scrollTo({ left: index * 32 });
   }
 
   private _startOfDay(d: Date): Date {
