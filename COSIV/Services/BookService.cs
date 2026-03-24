@@ -4,7 +4,10 @@ using COSIV.Repositories;
 
 namespace COSIV.Services;
 
-public class BookService(IMongoRepository<Book> repository) : IBookService
+public class BookService(
+    IMongoRepository<Book> repository,
+    IGroqApiClient groqClient,
+    ILogger<BookService> logger) : IBookService
 {
     public async Task<IEnumerable<BookDto>> GetAllAsync(CancellationToken ct = default)
     {
@@ -20,12 +23,15 @@ public class BookService(IMongoRepository<Book> repository) : IBookService
 
     public async Task<BookDto> CreateAsync(CreateBookDto dto, CancellationToken ct = default)
     {
+        var complexity = await groqClient.EstimateBookComplexityAsync(dto.Title, dto.Author, ct);
+        logger.LogInformation("[BookService] AI estimated complexity {Complexity}/10 for '{Title}'.", complexity, dto.Title);
+
         var entity = new Book
         {
-            Title = dto.Title,
-            Author = dto.Author,
-            Status = dto.Status,
-            RequiredEnergyLevel = dto.RequiredEnergyLevel
+            Title               = dto.Title,
+            Author              = dto.Author,
+            Status              = dto.Status,
+            RequiredEnergyLevel = complexity
         };
         await repository.CreateAsync(entity, ct);
         return ToDto(entity);

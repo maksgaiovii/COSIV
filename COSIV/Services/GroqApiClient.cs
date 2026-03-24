@@ -94,4 +94,34 @@ public class GroqApiClient(HttpClient httpClient, IOptions<GroqApiSettings> opti
             .GetProperty("content")
             .GetString() ?? string.Empty;
     }
+
+    public async Task<int> EstimateBookComplexityAsync(string title, string author, CancellationToken ct = default)
+    {
+        const string systemPrompt =
+            "You are a cognitive load estimator. Your ONLY job is to return a single integer from 1 to 10 " +
+            "representing the mental energy required to read a specific book. " +
+            "1 = very easy/light reading, 5 = average novel/business book, " +
+            "10 = extremely dense academic/technical material (like 'Clean Code' or math textbooks). " +
+            "Output strictly the integer, no text, no formatting, no markdown.";
+
+        var userPrompt = $"Book: {title} by {author}.";
+
+        string raw;
+        try
+        {
+            raw = await GenerateInsightAsync(systemPrompt, userPrompt, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[Groq] EstimateBookComplexityAsync failed for '{Title}'. Returning default 5.", title);
+            return 5;
+        }
+
+        var trimmed = raw.Trim();
+        if (int.TryParse(trimmed, out var complexity) && complexity is >= 1 and <= 10)
+            return complexity;
+
+        logger.LogWarning("[Groq] EstimateBookComplexityAsync: could not parse '{Raw}' as int for '{Title}'. Returning default 5.", trimmed, title);
+        return 5;
+    }
 }

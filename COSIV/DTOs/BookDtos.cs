@@ -14,8 +14,7 @@ public record BookDto(
 public record CreateBookDto(
     string Title,
     string Author,
-    BookStatus Status,
-    int RequiredEnergyLevel
+    BookStatus Status
 );
 
 public record UpdateBookDto(
