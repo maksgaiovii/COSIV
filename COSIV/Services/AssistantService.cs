@@ -159,42 +159,68 @@ public class AssistantService(
             ? string.Join("\n", pendingTodos.Select(p =>
             {
                 var items = p.Checklist!.Where(c => !c.Done).Select(c => c.Text);
-                return $"  - [{p.Id}] {p.Title}: {string.Join(", ", items)}";
+                return $"  - [{p.Id}] {p.Title} (energy required: {p.RequiredEnergyLevel}/10): {string.Join(", ", items)}";
             }))
             : "  None";
 
         var booksText = readingBooks.Count > 0
-            ? string.Join("\n", readingBooks.Select(b => $"  - [{b.Id}] '{b.Title}' at {b.CurrentChapter ?? "beginning"}"))
+            ? string.Join("\n", readingBooks.Select(b =>
+                $"  - [{b.Id}] '{b.Title}' by {b.Author} — at {b.CurrentChapter ?? "beginning"} (energy required: {b.RequiredEnergyLevel}/10)"))
             : "  None";
 
         var videosText = backlogVideos.Count > 0
-            ? string.Join("\n", backlogVideos.Select(v => $"  - [{v.Id}] {v.Title}"))
+            ? string.Join("\n", backlogVideos.Select(v => $"  - [{v.Id}] {v.Title} (energy required: 2/10 — passive)"))
             : "  None";
 
+        var exhaustedMode = mental < 4;
+
         var systemPrompt =
-            "You are a smart daily scheduler. Given the user's energy levels, existing calendar events, " +
-            "pending tasks, books in progress, and YouTube videos to watch, create an optimised daily schedule. " +
-            "Fill gaps around existing events with focused work blocks, reading sessions, and breaks. " +
+            "You are a Cognitive Energy Balancer. " +
             "Return a JSON object matching this exact schema: " +
             "{ \"slots\": [ { \"startTime\": \"HH:mm\", \"endTime\": \"HH:mm\", \"title\": \"string\", " +
             "\"description\": \"string\", \"sourceId\": \"string or null\", " +
             "\"sourceType\": \"Task|Video|Book|Rest|DeepWork\" } ], \"aiCommentary\": \"string\" }";
 
-        var userPrompt =
-            $"Date: {dayStart:yyyy-MM-dd}\n" +
-            $"Mental energy: {mental}/10, Physical energy: {physical}/10\n\n" +
-            $"Already scheduled:\n{existingEventsText}\n\n" +
-            $"Pending to-dos:\n{todosText}\n\n" +
-            $"Reading:\n{booksText}\n\n" +
-            $"YouTube backlog:\n{videosText}\n\n" +
-            "Generate a complete daily schedule from 07:00 to 22:00, respecting the existing events as immovable blocks.";
+        var userPrompt = new StringBuilder();
+        userPrompt.AppendLine($"User's Current State: Mental Energy: {mental}/10, Physical Energy: {physical}/10.");
+        userPrompt.AppendLine($"Date: {dayStart:yyyy-MM-dd}");
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("Existing Calendar Events (IMMOVABLE — do not overlap):");
+        userPrompt.AppendLine(existingEventsText);
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("Available Tasks:");
+        userPrompt.AppendLine(todosText);
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("Books in Progress (notice the energy required for each):");
+        userPrompt.AppendLine(booksText);
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("YouTube Backlog:");
+        userPrompt.AppendLine(videosText);
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("CRITICAL RULES:");
+        userPrompt.AppendLine("1. Treat energy as currency. DO NOT schedule a task or book if its required energy is higher than the user's current Mental Energy.");
 
-        logger.LogDebug("[Assistant] Schedule prompt built. Calling Groq JSON mode...");
+        if (exhaustedMode)
+        {
+            userPrompt.AppendLine("2. EXHAUSTION MODE ACTIVE (Mental Energy < 4): Schedule ONLY light, passive activities — watching a backlog video, light planning, or a 'Rest/Deep Breathing' slot. DO NOT schedule heavy reading or deep work.");
+        }
+        else
+        {
+            userPrompt.AppendLine("2. Only schedule tasks and books whose required energy is ≤ the user's current Mental Energy.");
+        }
+
+        userPrompt.AppendLine("3. There is NO mandatory requirement to include reading, videos, or tasks. Only include what safely fits their current cognitive load.");
+        userPrompt.AppendLine("4. Fill gaps around existing events efficiently but leave breathing room if energy is low.");
+        userPrompt.AppendLine("5. Build the schedule from 07:00 to 22:00.");
+        userPrompt.AppendLine();
+        userPrompt.AppendLine("In aiCommentary, briefly explain your energy-based scheduling decisions in 2 sentences.");
+
+        logger.LogDebug("[Assistant] Schedule prompt built. Exhausted={Exhausted} Mental={Mental}. Calling Groq JSON mode...", exhaustedMode, mental);
 
         string json;
         try
         {
-            json = await groqClient.GenerateJsonAsync(systemPrompt, userPrompt, ct);
+            json = await groqClient.GenerateJsonAsync(systemPrompt, userPrompt.ToString(), ct);
             logger.LogInformation("[Assistant] Groq schedule response received. Length={Length}", json.Length);
         }
         catch (Exception ex)

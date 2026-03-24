@@ -22,14 +22,15 @@ public class PlanItemService(IMongoRepository<PlanItem> repository) : IPlanItemS
     {
         var entity = new PlanItem
         {
-            Title     = dto.Title,
-            Type      = dto.Type,
-            Content   = dto.Content,
-            Checklist = dto.Checklist?.Select(c => new PlanChecklistItem { Text = c.Text, Done = c.Done }).ToList(),
-            Color     = dto.Color,
-            IsPinned  = dto.IsPinned,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            Title                = dto.Title,
+            Type                 = dto.Type,
+            Content              = dto.Content,
+            Checklist            = dto.Checklist?.Select(c => new PlanChecklistItem { Text = c.Text, Done = c.Done }).ToList(),
+            Color                = dto.Color,
+            IsPinned             = dto.IsPinned,
+            RequiredEnergyLevel  = dto.RequiredEnergyLevel,
+            CreatedAt            = DateTime.UtcNow,
+            UpdatedAt            = DateTime.UtcNow
         };
         await repository.CreateAsync(entity, ct);
         return ToDto(entity);
@@ -40,13 +41,14 @@ public class PlanItemService(IMongoRepository<PlanItem> repository) : IPlanItemS
         var existing = await repository.GetByIdAsync(id, ct);
         if (existing is null) return null;
 
-        existing.Title     = dto.Title;
-        existing.Type      = dto.Type;
-        existing.Content   = dto.Content;
-        existing.Checklist = dto.Checklist?.Select(c => new PlanChecklistItem { Text = c.Text, Done = c.Done }).ToList();
-        existing.Color     = dto.Color;
-        existing.IsPinned  = dto.IsPinned;
-        existing.UpdatedAt = DateTime.UtcNow;
+        existing.Title               = dto.Title;
+        existing.Type                = dto.Type;
+        existing.Content             = dto.Content;
+        existing.Checklist           = dto.Checklist?.Select(c => new PlanChecklistItem { Text = c.Text, Done = c.Done }).ToList();
+        existing.Color               = dto.Color;
+        existing.IsPinned            = dto.IsPinned;
+        existing.RequiredEnergyLevel = dto.RequiredEnergyLevel;
+        existing.UpdatedAt           = DateTime.UtcNow;
 
         await repository.UpdateAsync(id, existing, ct);
         return ToDto(existing);
@@ -63,6 +65,6 @@ public class PlanItemService(IMongoRepository<PlanItem> repository) : IPlanItemS
     private static PlanItemDto ToDto(PlanItem p) => new(
         p.Id, p.Title, p.Type, p.Content,
         p.Checklist?.Select(c => new ChecklistItemDto(c.Text, c.Done)).ToList(),
-        p.Color, p.IsPinned, p.CreatedAt, p.UpdatedAt
+        p.Color, p.IsPinned, p.RequiredEnergyLevel, p.CreatedAt, p.UpdatedAt
     );
 }

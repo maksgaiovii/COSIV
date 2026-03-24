@@ -10,6 +10,7 @@ public record PlanItemDto(
     List<ChecklistItemDto>? Checklist,
     string? Color,
     bool IsPinned,
+    int RequiredEnergyLevel,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );
@@ -20,7 +21,8 @@ public record CreatePlanItemDto(
     string? Content = null,
     List<ChecklistItemDto>? Checklist = null,
     string? Color = null,
-    bool IsPinned = false
+    bool IsPinned = false,
+    int RequiredEnergyLevel = 5
 );
 
 public record UpdatePlanItemDto(
@@ -29,5 +31,6 @@ public record UpdatePlanItemDto(
     string? Content,
     List<ChecklistItemDto>? Checklist,
     string? Color,
-    bool IsPinned
+    bool IsPinned,
+    int RequiredEnergyLevel = 5
 );

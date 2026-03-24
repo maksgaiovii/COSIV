@@ -17,6 +17,7 @@ public class PlanItem
     public List<PlanChecklistItem>? Checklist { get; set; }
     public string? Color    { get; set; }
     public bool   IsPinned  { get; set; }
+    public int    RequiredEnergyLevel { get; set; } = 5;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
