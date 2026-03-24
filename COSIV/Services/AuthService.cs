@@ -10,6 +10,8 @@ using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Services;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using MongoDB.Bson;
+using MongoDB.Driver;
 using CalScope = Google.Apis.Calendar.v3.CalendarService.Scope;
 using Oauth2Service = Google.Apis.Oauth2.v2.Oauth2Service;
 using OAuthScope = Google.Apis.Oauth2.v2.Oauth2Service.Scope;
@@ -19,11 +21,15 @@ namespace COSIV.Services;
 
 public class AuthService(
     IConfiguration configuration,
+    IMongoDatabase database,
     IMongoRepository<User> userRepo,
     IMongoRepository<IntegrationTokens> tokenRepo,
     IOptions<JwtSettings> jwtOptions) : IAuthService
 {
     private const string RedirectUri = "http://localhost:5247/api/v1/auth/callback";
+
+    // Mirrors the naming convention in MongoRepository<T>
+    private static string CollectionName<T>() => typeof(T).Name.ToLower() + "s";
 
     private GoogleAuthorizationCodeFlow CreateFlow() =>
         new(new GoogleAuthorizationCodeFlow.Initializer
@@ -62,12 +68,13 @@ public class AuthService(
 
         // 3. Find or create User
         var allUsers = await userRepo.GetAllAsync(ct);
-        var user = allUsers.FirstOrDefault(u => u.Email == userInfo.Email);
-        if (user is null)
+        var user     = allUsers.FirstOrDefault(u => u.Email == userInfo.Email);
+        bool isNewUser = user is null;
+        if (isNewUser)
         {
             user = new User
             {
-                Id        = MongoDB.Bson.ObjectId.GenerateNewId().ToString(),
+                Id        = ObjectId.GenerateNewId().ToString(),
                 Email     = userInfo.Email,
                 Name      = userInfo.Name ?? userInfo.Email,
                 CreatedAt = DateTime.UtcNow
@@ -75,13 +82,17 @@ public class AuthService(
             await userRepo.CreateAsync(user, ct);
         }
 
-        // 4. Upsert IntegrationTokens scoped to this user
+        // 4. Migrate orphaned documents on first login (Option B — Data Migration)
+        if (isNewUser)
+            await MigrateOrphanedDocumentsAsync(user!.Id, ct);
+
+        // 5. Upsert IntegrationTokens scoped to this user
         var allTokens = await tokenRepo.GetAllAsync(ct);
-        var existing  = allTokens.FirstOrDefault(t => t.Provider == "Google" && t.UserId == user.Id);
+        var existing  = allTokens.FirstOrDefault(t => t.Provider == "Google" && t.UserId == user!.Id);
         var entity = new IntegrationTokens
         {
-            Id           = existing?.Id ?? MongoDB.Bson.ObjectId.GenerateNewId().ToString(),
-            UserId       = user.Id,
+            Id           = existing?.Id ?? ObjectId.GenerateNewId().ToString(),
+            UserId       = user!.Id,
             Provider     = "Google",
             AccessToken  = tokenResponse.AccessToken,
             RefreshToken = tokenResponse.RefreshToken ?? existing?.RefreshToken ?? string.Empty,
@@ -92,8 +103,36 @@ public class AuthService(
         else
             await tokenRepo.UpdateAsync(entity.Id, entity, ct);
 
-        // 5. Issue internal JWT
+        // 6. Issue internal JWT
         return GenerateJwt(user.Id);
+    }
+
+    /// <summary>
+    /// On a user's very first login, claim all pre-existing orphaned documents
+    /// (those with a null/empty UserId) by stamping them with the new User.Id.
+    /// Uses UpdateMany directly on IMongoDatabase to avoid polluting
+    /// IMongoRepository&lt;T&gt; with a bulk-update method for a one-time migration.
+    /// </summary>
+    private async Task MigrateOrphanedDocumentsAsync(string userId, CancellationToken ct)
+    {
+        // Matches documents where UserId field is missing, null, or empty string
+        var orphanFilter = Builders<BsonDocument>.Filter.Or(
+            Builders<BsonDocument>.Filter.Exists("UserId", false),
+            Builders<BsonDocument>.Filter.Eq("UserId", BsonNull.Value),
+            Builders<BsonDocument>.Filter.Eq("UserId", string.Empty)
+        );
+        var setUserId = Builders<BsonDocument>.Update.Set("UserId", userId);
+
+        await Task.WhenAll(
+            database.GetCollection<BsonDocument>(CollectionName<EnergyLog>())
+                    .UpdateManyAsync(orphanFilter, setUserId, cancellationToken: ct),
+            database.GetCollection<BsonDocument>(CollectionName<Book>())
+                    .UpdateManyAsync(orphanFilter, setUserId, cancellationToken: ct),
+            database.GetCollection<BsonDocument>(CollectionName<BookInsight>())
+                    .UpdateManyAsync(orphanFilter, setUserId, cancellationToken: ct),
+            database.GetCollection<BsonDocument>(CollectionName<DailyAiInsight>())
+                    .UpdateManyAsync(orphanFilter, setUserId, cancellationToken: ct)
+        );
     }
 
     private string GenerateJwt(string userId)
