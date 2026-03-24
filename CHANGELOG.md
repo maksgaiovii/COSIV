@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Library — remove energy field:** `requiredEnergyLevel` removed from Add Book form (AI will evaluate it in the future); service sends `0` as placeholder; details page no longer displays it.
+- **Library — status select fix:** Replaced `[value]` on `<select>` with `[selected]` on each `<option>` so status changes from details are correctly reflected when returning to the library page; `updateStatus()` now does an optimistic signal update with rollback on error so the select never snaps back mid-flight.
+
 ### Added
+- **Library tabs:** Filter bar (All / Want to Read / Reading / Finished) with live counts; book titles are now `RouterLink` anchors navigating to details; Reading cards show current chapter inline.
 - **iOS-Style Drum Picker:** Replaced `datetime-local` inputs in the Edit Event modal with scroll-snap drum columns (hours 00–23, minutes 00–59). Features gradient overlays, blue highlight on selected value, click-to-scroll, and 80 ms debounced scroll→form sync. 24 h format enforced throughout.
 - **Multi-Tenant Auth (Phase 5):** Unified Google OAuth 2.0 → JWT login flow via `GET /api/v1/auth/login-url` and `GET /api/v1/auth/callback`. Scopes: `email profile youtube.readonly calendar`. Issues a signed HS256 JWT (7-day TTL) containing `userId` claim. User model stored in MongoDB.
 - `User` model (`Id`, `Email`, `Name`, `CreatedAt`) with generic repository backing.
