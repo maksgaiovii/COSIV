@@ -54,4 +54,44 @@ public class GroqApiClient(HttpClient httpClient, IOptions<GroqApiSettings> opti
             .GetProperty("content")
             .GetString() ?? string.Empty;
     }
+
+    public async Task<string> GenerateJsonAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
+    {
+        var fullSystem = systemPrompt +
+            "\n\nCRITICAL: You must respond ONLY with valid JSON. Do not include markdown code blocks, backticks, or any text outside the JSON object.";
+
+        var payload = new
+        {
+            model = _settings.Model,
+            messages = new[]
+            {
+                new { role = "system", content = fullSystem },
+                new { role = "user",   content = userPrompt }
+            },
+            response_format = new { type = "json_object" }
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Post, _settings.BaseUrl)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
+
+        var response = await httpClient.SendAsync(request, ct);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            logger.LogError("[Groq] GenerateJsonAsync HTTP {Status}. Response: {Body}", (int)response.StatusCode, body);
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return doc.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString() ?? string.Empty;
+    }
 }

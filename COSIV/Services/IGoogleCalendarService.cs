@@ -8,4 +8,5 @@ public interface IGoogleCalendarService
     Task<CalendarEventDto> CreateEventAsync(CreateEventDto dto, CancellationToken ct = default);
     Task<CalendarEventDto> UpdateEventAsync(string eventId, UpdateEventDto dto, CancellationToken ct = default);
     Task DeleteEventAsync(string eventId, CancellationToken ct = default);
+    Task<List<CalendarEventDto>> BatchCreateEventsAsync(List<CreateEventDto> events, CancellationToken ct = default);
 }

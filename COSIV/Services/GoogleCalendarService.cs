@@ -89,4 +89,23 @@ public class GoogleCalendarService(IMongoRepository<IntegrationTokens> tokenRepo
         using var svc = await BuildServiceAsync(ct);
         await svc.Events.Delete(CalendarId, eventId).ExecuteAsync(ct);
     }
+
+    public async Task<List<CalendarEventDto>> BatchCreateEventsAsync(List<CreateEventDto> events, CancellationToken ct = default)
+    {
+        using var svc = await BuildServiceAsync(ct);
+        var results = new List<CalendarEventDto>(events.Count);
+        foreach (var dto in events)
+        {
+            var ev = new GEvent
+            {
+                Summary     = dto.Summary,
+                Description = dto.Description,
+                Start       = ToEventDateTime(dto.Start),
+                End         = ToEventDateTime(dto.End)
+            };
+            var created = await svc.Events.Insert(ev, CalendarId).ExecuteAsync(ct);
+            results.Add(ToDto(created));
+        }
+        return results;
+    }
 }

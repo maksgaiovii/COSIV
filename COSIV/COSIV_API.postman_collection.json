@@ -641,18 +641,51 @@
           "name": "Get Daily Insight",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/v1/assistant/daily",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "assistant",
-                "daily"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assistant", "daily"]
+            }
+          }
+        },
+        {
+          "name": "Generate AI Schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetDate\": \"2026-03-24T00:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistant/schedule/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assistant", "schedule", "generate"]
+            }
+          }
+        },
+        {
+          "name": "Sync AI Schedule to Google Calendar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetDate\": \"2026-03-24T00:00:00Z\",\n  \"slots\": [\n    {\n      \"startTime\": \"09:00\",\n      \"endTime\": \"11:00\",\n      \"title\": \"Deep Work — COSIV feature\",\n      \"description\": \"AI-scheduled deep work block\",\n      \"sourceId\": null,\n      \"sourceType\": \"DeepWork\"\n    },\n    {\n      \"startTime\": \"11:30\",\n      \"endTime\": \"12:00\",\n      \"title\": \"Reading: Clean Code\",\n      \"description\": \"Continue at Chapter 5\",\n      \"sourceId\": \"BOOK_ID_HERE\",\n      \"sourceType\": \"Book\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistant/schedule/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "assistant", "schedule", "sync"]
             }
           }
         }
