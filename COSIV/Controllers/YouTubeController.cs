@@ -20,4 +20,8 @@ public class YouTubeController(IYouTubeService youTubeService) : ControllerBase
     [HttpGet("playlists")]
     public async Task<IActionResult> GetPlaylists(CancellationToken ct) =>
         Ok(await youTubeService.GetMyPlaylistsAsync(ct));
+
+    [HttpGet("playlists/{playlistId}/videos")]
+    public async Task<IActionResult> GetPlaylistVideos(string playlistId, CancellationToken ct) =>
+        Ok(await youTubeService.GetPlaylistVideosAsync(playlistId, ct));
 }

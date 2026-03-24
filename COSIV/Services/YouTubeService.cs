@@ -88,4 +88,37 @@ public class YouTubeService(IConfiguration configuration, IMongoRepository<Integ
             ))
             .ToList();
     }
+
+    public async Task<List<YouTubeVideoDto>> GetPlaylistVideosAsync(string playlistId, CancellationToken ct = default)
+    {
+        var token = (await tokenRepo.GetAllAsync(ct))
+            .FirstOrDefault(t => t.Provider == Provider)
+            ?? throw new InvalidOperationException("Google not authenticated.");
+
+        var credential = GoogleCredential
+            .FromAccessToken(token.AccessToken)
+            .CreateScoped(YtScope.YoutubeReadonly);
+
+        using var yt = new YtService(new BaseClientService.Initializer
+        {
+            HttpClientInitializer = credential,
+            ApplicationName = "COSIV"
+        });
+
+        var req = yt.PlaylistItems.List("snippet");
+        req.PlaylistId = playlistId;
+        req.MaxResults = 50;
+
+        var response = await req.ExecuteAsync(ct);
+
+        return response.Items
+            .Select(i => new YouTubeVideoDto(
+                i.Snippet.ResourceId.VideoId,
+                i.Snippet.Title,
+                i.Snippet.Description,
+                i.Snippet.Thumbnails?.Medium?.Url ?? i.Snippet.Thumbnails?.Default__?.Url ?? string.Empty,
+                $"https://www.youtube.com/watch?v={i.Snippet.ResourceId.VideoId}"
+            ))
+            .ToList();
+    }
 }
