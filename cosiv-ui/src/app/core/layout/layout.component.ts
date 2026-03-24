@@ -60,6 +60,7 @@ export class LayoutComponent {
     { label: 'Library',        icon: '📚', path: '/library' },
     { label: 'Plans',          icon: '📝', path: '/plans' },
     { label: 'Focus',          icon: '🎯', path: '/focus' },
+    { label: 'Sports',         icon: '⚽', path: '/sports' },
     { label: 'Smart Planner',  icon: '✨', path: '/planner' }
   ];
 }
