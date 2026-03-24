@@ -6,6 +6,7 @@ import { FocusComponent } from './focus.component';
 import { YouTubeService } from '../../core/services/youtube.service';
 import { CalendarService } from '../../core/services/calendar.service';
 import { YouTubePlaylist } from '../../core/models/youtube-playlist.model';
+import { YoutubeVideo } from '../../core/models/youtube-video.model';
 import { CalendarEvent } from '../../core/models/calendar-event.model';
 
 const mockPlaylist = (id = 'pl1'): YouTubePlaylist => ({
@@ -19,16 +20,35 @@ const mockEvent = (id = 'ev1'): CalendarEvent => ({
   id, summary: `Event ${id}`, description: '', start: '2026-03-24T09:00:00Z', end: '2026-03-24T10:00:00Z', htmlLink: ''
 });
 
+const mockVideo = (id = 'v1'): YoutubeVideo => ({
+  id,
+  title: `Video ${id}`,
+  description: `VDesc ${id}`,
+  thumbnailUrl: `https://img.youtube.com/vi/${id}/mqdefault.jpg`,
+  videoUrl: `https://www.youtube.com/watch?v=${id}`
+});
+
 function createYtMock(playlists: YouTubePlaylist[] = []) {
-  const _playlists  = signal<YouTubePlaylist[]>(playlists);
-  const _connected  = signal(false);
+  const _playlists      = signal<YouTubePlaylist[]>(playlists);
+  const _connected      = signal(false);
+  const _selectedId     = signal<string | null>(null);
+  const _videos         = signal<YoutubeVideo[]>([]);
+  const _videosLoading  = signal(false);
   return {
     playlists:       _playlists.asReadonly(),
     connected:       _connected.asReadonly(),
-    _playlistsSignal: _playlists,
-    _connectedSignal: _connected,
-    getAuthUrl:  vi.fn().mockReturnValue(of({ url: 'https://accounts.google.com/auth' })),
-    getPlaylists: vi.fn().mockReturnValue(of(playlists))
+    selectedId:      _selectedId.asReadonly(),
+    videos:          _videos.asReadonly(),
+    videosLoading:   _videosLoading.asReadonly(),
+    _playlistsSignal:     _playlists,
+    _connectedSignal:     _connected,
+    _selectedIdSignal:    _selectedId,
+    _videosSignal:        _videos,
+    _videosLoadingSignal: _videosLoading,
+    getAuthUrl:      vi.fn().mockReturnValue(of({ url: 'https://accounts.google.com/auth' })),
+    getPlaylists:    vi.fn().mockReturnValue(of(playlists)),
+    selectPlaylist:  vi.fn().mockReturnValue(of([])),
+    clearSelection:  vi.fn()
   };
 }
 
@@ -113,6 +133,46 @@ describe('FocusComponent', () => {
 
   it('should render the calendar-timeline child component', () => {
     expect(fixture.nativeElement.querySelector('app-calendar-timeline')).toBeTruthy();
+  });
+
+  it('clicking a playlist card calls selectPlaylist with its id', () => {
+    ytMock._playlistsSignal.set([mockPlaylist('pl1'), mockPlaylist('pl2')]);
+    fixture.detectChanges();
+
+    const cards: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('[data-testid="playlist-card"]');
+    cards[0].click();
+    fixture.detectChanges();
+
+    expect(ytMock.selectPlaylist).toHaveBeenCalledWith('pl1');
+  });
+
+  it('should show video cards when selectedId is set and videos are loaded', () => {
+    ytMock._playlistsSignal.set([mockPlaylist('pl1')]);
+    ytMock._selectedIdSignal.set('pl1');
+    ytMock._videosSignal.set([mockVideo('v1'), mockVideo('v2')]);
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll('[data-testid="video-card"]');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('Video v1');
+  });
+
+  it('should show loading text while videosLoading is true', () => {
+    ytMock._playlistsSignal.set([mockPlaylist('pl1')]);
+    ytMock._selectedIdSignal.set('pl1');
+    ytMock._videosLoadingSignal.set(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Loading videos');
+  });
+
+  it('back button calls clearSelection', () => {
+    ytMock._playlistsSignal.set([mockPlaylist('pl1')]);
+    ytMock._selectedIdSignal.set('pl1');
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('[data-testid="back-btn"]') as HTMLButtonElement).click();
+    expect(ytMock.clearSelection).toHaveBeenCalledOnce();
   });
 
   it('should not throw when getPlaylists returns 401', () => {

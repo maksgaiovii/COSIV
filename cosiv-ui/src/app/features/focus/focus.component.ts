@@ -31,22 +31,77 @@ import { CalendarTimelineComponent } from './components/calendar-timeline/calend
         <!-- YouTube column -->
         <section>
           @if (youTubeService.playlists().length > 0) {
-            <h2 class="text-lg font-semibold text-gray-700 mb-4">YouTube Playlists</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              @for (playlist of youTubeService.playlists(); track playlist.id) {
-                <div data-testid="playlist-card" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
-                  <img
-                    [src]="playlist.thumbnailUrl"
-                    [alt]="playlist.title"
-                    class="w-full h-36 object-cover bg-gray-100"
-                  />
-                  <div class="p-4">
-                    <h3 class="font-semibold text-gray-800 truncate">{{ playlist.title }}</h3>
-                    <p class="text-sm text-gray-500 mt-1 line-clamp-2">{{ playlist.description }}</p>
-                  </div>
-                </div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-lg font-semibold text-gray-700">YouTube</h2>
+              @if (youTubeService.selectedId()) {
+                <button
+                  data-testid="back-btn"
+                  (click)="youTubeService.clearSelection()"
+                  class="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                >← Back to playlists</button>
               }
             </div>
+
+            @if (!youTubeService.selectedId()) {
+              <!-- Playlist picker -->
+              <div class="space-y-2">
+                @for (playlist of youTubeService.playlists(); track playlist.id) {
+                  <button
+                    data-testid="playlist-card"
+                    (click)="selectPlaylist(playlist.id)"
+                    class="w-full flex items-center gap-3 bg-white rounded-xl border border-gray-100
+                           shadow-sm px-4 py-3 text-left hover:shadow-md hover:border-blue-200
+                           transition-all group"
+                  >
+                    <img
+                      [src]="playlist.thumbnailUrl"
+                      [alt]="playlist.title"
+                      class="w-14 h-10 object-cover rounded-lg bg-gray-100 flex-shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-gray-800 truncate group-hover:text-blue-700 transition-colors">
+                        {{ playlist.title }}
+                      </p>
+                      <p class="text-xs text-gray-400 truncate">{{ playlist.description }}</p>
+                    </div>
+                    <span class="ml-auto text-gray-300 group-hover:text-blue-400 transition-colors flex-shrink-0">›</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <!-- Video list -->
+              @if (youTubeService.videosLoading()) {
+                <p class="text-sm text-gray-400 mt-4">Loading videos…</p>
+              } @else if (youTubeService.videos().length === 0) {
+                <p class="text-sm text-gray-400 mt-4">No videos in this playlist.</p>
+              } @else {
+                <div class="space-y-2 overflow-y-auto" style="max-height: 480px">
+                  @for (video of youTubeService.videos(); track video.id) {
+                    <a
+                      data-testid="video-card"
+                      [href]="video.videoUrl"
+                      target="_blank"
+                      rel="noopener"
+                      class="flex items-center gap-3 bg-white rounded-xl border border-gray-100
+                             shadow-sm px-4 py-3 hover:shadow-md hover:border-blue-200
+                             transition-all group"
+                    >
+                      <img
+                        [src]="video.thumbnailUrl"
+                        [alt]="video.title"
+                        class="w-20 h-12 object-cover rounded-lg bg-gray-100 flex-shrink-0"
+                      />
+                      <div class="min-w-0">
+                        <p class="font-semibold text-gray-800 truncate text-sm group-hover:text-blue-700 transition-colors">
+                          {{ video.title }}
+                        </p>
+                        <p class="text-xs text-gray-400 truncate">{{ video.description }}</p>
+                      </div>
+                    </a>
+                  }
+                </div>
+              }
+            }
           } @else if (youTubeService.connected()) {
             <p class="text-gray-400 text-sm mt-4">No playlists found in your YouTube account.</p>
           } @else {
@@ -62,6 +117,12 @@ export class FocusComponent implements OnInit {
 
   ngOnInit() {
     this.youTubeService.getPlaylists().subscribe({
+      error: (err) => { if (err.status !== 401 && err.status !== 404) console.error(err); }
+    });
+  }
+
+  selectPlaylist(playlistId: string) {
+    this.youTubeService.selectPlaylist(playlistId).subscribe({
       error: (err) => { if (err.status !== 401 && err.status !== 404) console.error(err); }
     });
   }
