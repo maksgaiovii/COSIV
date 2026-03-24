@@ -76,7 +76,7 @@
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
     (click)="closeEdit()"
   >
-    <!-- Card — stop click propagation so backdrop-click only fires outside -->
+    <!-- Card -->
     <div
       data-testid="edit-form"
       class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4"
@@ -110,7 +110,7 @@
         <!-- ── Body ───────────────────────────────────────────────────── -->
         <div class="px-6 py-5 space-y-5">
 
-          <!-- Title — large, borderless, focus underline -->
+          <!-- Title -->
           <div class="border-b-2 border-gray-200 focus-within:border-blue-500 transition-colors">
             <input
               data-testid="summary-input"
@@ -122,31 +122,107 @@
             />
           </div>
 
-          <!-- Start / End times -->
-          <div class="space-y-3">
+          <!-- Start / End drum pickers -->
+          <div class="space-y-4">
 
+            <!-- Start -->
             <div class="flex items-center gap-3">
               <span class="w-10 text-xs font-medium text-gray-400 flex-shrink-0">Start</span>
-              <input
-                data-testid="start-input"
-                formControlName="startTime"
-                type="datetime-local"
-                class="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm
-                       text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500
-                       focus:outline-none transition-colors"
-              />
+              <div class="flex items-center rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
+                <!-- Hours -->
+                <div class="relative w-14">
+                  <div #startHourEl
+                       class="h-32 overflow-y-scroll snap-y snap-mandatory scroll-smooth hide-scrollbar"
+                       (scroll)="onDrumScroll('startHour', startHourEl)">
+                    <div class="h-12"></div>
+                    @for (h of hours; track h) {
+                      <div class="h-8 snap-center flex items-center justify-center text-sm cursor-pointer transition-all"
+                           [class.font-semibold]="startHour() === h"
+                           [class.text-blue-600]="startHour() === h"
+                           [class.text-gray-300]="startHour() !== h"
+                           (click)="clickDrum(startHourEl, h)">
+                        {{ h < 10 ? '0' : '' }}{{ h }}
+                      </div>
+                    }
+                    <div class="h-12"></div>
+                  </div>
+                  <div class="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 border-y border-gray-200 pointer-events-none"></div>
+                </div>
+                <span class="text-gray-400 font-bold select-none px-1">:</span>
+                <!-- Minutes -->
+                <div class="relative w-14">
+                  <div #startMinEl
+                       class="h-32 overflow-y-scroll snap-y snap-mandatory scroll-smooth hide-scrollbar"
+                       (scroll)="onDrumScroll('startMin', startMinEl)">
+                    <div class="h-12"></div>
+                    @for (m of minutes; track m) {
+                      <div class="h-8 snap-center flex items-center justify-center text-sm cursor-pointer transition-all"
+                           [class.font-semibold]="startMin() === m"
+                           [class.text-blue-600]="startMin() === m"
+                           [class.text-gray-300]="startMin() !== m"
+                           (click)="clickDrum(startMinEl, m)">
+                        {{ m < 10 ? '0' : '' }}{{ m }}
+                      </div>
+                    }
+                    <div class="h-12"></div>
+                  </div>
+                  <div class="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 border-y border-gray-200 pointer-events-none"></div>
+                </div>
+              </div>
             </div>
 
+            <!-- End -->
             <div class="flex items-center gap-3">
               <span class="w-10 text-xs font-medium text-gray-400 flex-shrink-0">End</span>
-              <input
-                data-testid="end-input"
-                formControlName="endTime"
-                type="datetime-local"
-                class="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm
-                       text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500
-                       focus:outline-none transition-colors"
-              />
+              <div class="flex items-center rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
+                <!-- Hours -->
+                <div class="relative w-14">
+                  <div #endHourEl
+                       class="h-32 overflow-y-scroll snap-y snap-mandatory scroll-smooth hide-scrollbar"
+                       (scroll)="onDrumScroll('endHour', endHourEl)">
+                    <div class="h-12"></div>
+                    @for (h of hours; track h) {
+                      <div class="h-8 snap-center flex items-center justify-center text-sm cursor-pointer transition-all"
+                           [class.font-semibold]="endHour() === h"
+                           [class.text-blue-600]="endHour() === h"
+                           [class.text-gray-300]="endHour() !== h"
+                           (click)="clickDrum(endHourEl, h)">
+                        {{ h < 10 ? '0' : '' }}{{ h }}
+                      </div>
+                    }
+                    <div class="h-12"></div>
+                  </div>
+                  <div class="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 border-y border-gray-200 pointer-events-none"></div>
+                </div>
+                <span class="text-gray-400 font-bold select-none px-1">:</span>
+                <!-- Minutes -->
+                <div class="relative w-14">
+                  <div #endMinEl
+                       class="h-32 overflow-y-scroll snap-y snap-mandatory scroll-smooth hide-scrollbar"
+                       (scroll)="onDrumScroll('endMin', endMinEl)">
+                    <div class="h-12"></div>
+                    @for (m of minutes; track m) {
+                      <div class="h-8 snap-center flex items-center justify-center text-sm cursor-pointer transition-all"
+                           [class.font-semibold]="endMin() === m"
+                           [class.text-blue-600]="endMin() === m"
+                           [class.text-gray-300]="endMin() !== m"
+                           (click)="clickDrum(endMinEl, m)">
+                        {{ m < 10 ? '0' : '' }}{{ m }}
+                      </div>
+                    }
+                    <div class="h-12"></div>
+                  </div>
+                  <div class="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50 to-transparent pointer-events-none"></div>
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 border-y border-gray-200 pointer-events-none"></div>
+                </div>
+              </div>
             </div>
 
           </div>

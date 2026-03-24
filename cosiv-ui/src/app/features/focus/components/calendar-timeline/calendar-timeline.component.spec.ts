@@ -136,7 +136,7 @@ describe('CalendarTimelineComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeTruthy();
   });
 
-  it('should pre-fill summary and times in the modal', () => {
+  it('should pre-fill summary and drum signals in the modal', () => {
     mockService._eventsSignal.set([mockEvent('ev1')]);
     fixture.detectChanges();
 
@@ -144,12 +144,15 @@ describe('CalendarTimelineComponent', () => {
     fixture.detectChanges();
 
     const summary: HTMLInputElement = fixture.nativeElement.querySelector('[data-testid="summary-input"]');
-    const start:   HTMLInputElement = fixture.nativeElement.querySelector('[data-testid="start-input"]');
-    const end:     HTMLInputElement = fixture.nativeElement.querySelector('[data-testid="end-input"]');
-
     expect(summary.value).toBe('Event ev1');
-    expect(start.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-    expect(end.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    // Drum signals reflect the local hour/minute of the event (09:00 local)
+    expect(component.startHour()).toBe(9);
+    expect(component.startMin()).toBe(0);
+    expect(component.endHour()).toBe(10);
+    expect(component.endMin()).toBe(0);
+    // Form controls hold the full datetime-local string
+    expect(component.editForm.get('startTime')!.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(component.editForm.get('endTime')!.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
   });
 
   it('should call updateEvent with start/end and hide modal on save', () => {
