@@ -31,11 +31,11 @@ describe('CalendarService', () => {
 
   afterEach(() => { httpMock.verify(); TestBed.resetTestingModule(); });
 
-  describe('getTodayEvents()', () => {
+  describe('getWeeklyEvents()', () => {
     it('should GET with start/end query params and update the signal', () => {
       const events = [mockEvent('ev1'), mockEvent('ev2')];
 
-      service.getTodayEvents().subscribe();
+      service.getWeeklyEvents().subscribe();
 
       const req = httpMock.expectOne(r => r.url === API_URL);
       expect(req.request.method).toBe('GET');
@@ -48,17 +48,28 @@ describe('CalendarService', () => {
     });
 
     it('should set signal to empty array when no events', () => {
-      service.getTodayEvents().subscribe();
+      service.getWeeklyEvents().subscribe();
       httpMock.expectOne(r => r.url === API_URL).flush([]);
       expect(service.events()).toEqual([]);
     });
 
     it('start param is midnight of today', () => {
-      service.getTodayEvents().subscribe();
+      service.getWeeklyEvents().subscribe();
       const req = httpMock.expectOne(r => r.url === API_URL);
       const start = new Date(req.request.params.get('start')!);
       expect(start.getHours()).toBe(0);
       expect(start.getMinutes()).toBe(0);
+      req.flush([]);
+    });
+
+    it('end param is ~7 days after start', () => {
+      service.getWeeklyEvents().subscribe();
+      const req = httpMock.expectOne(r => r.url === API_URL);
+      const start = new Date(req.request.params.get('start')!);
+      const end   = new Date(req.request.params.get('end')!);
+      const diffMs = end.getTime() - start.getTime();
+      expect(diffMs).toBeGreaterThanOrEqual(6 * 24 * 60 * 60 * 1000);
+      expect(diffMs).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000);
       req.flush([]);
     });
   });
@@ -66,7 +77,7 @@ describe('CalendarService', () => {
   describe('updateEvent()', () => {
     it('should PUT to the event URL and update the item in the signal', () => {
       const original = mockEvent('ev1');
-      service.getTodayEvents().subscribe();
+      service.getWeeklyEvents().subscribe();
       httpMock.expectOne(r => r.url === API_URL).flush([original, mockEvent('ev2')]);
 
       const updated = { ...original, summary: 'Updated', description: 'New desc' };

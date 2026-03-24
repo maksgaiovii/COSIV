@@ -1,37 +1,87 @@
-<div>
-  <h2 class="text-lg font-semibold text-gray-700 mb-4">Today's Schedule</h2>
+<div class="flex flex-col h-full">
 
-  @if (calendarService.events().length === 0) {
-    <p class="text-sm text-gray-400">No events scheduled for today.</p>
-  } @else {
-    <ol class="relative border-l border-gray-200 space-y-4">
-      @for (event of calendarService.events(); track event.id) {
-        <li
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="text-lg font-semibold text-gray-700">This Week</h2>
+    @if (selectedEvent()) {
+      <button
+        (click)="closeEdit()"
+        class="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+      >✕ Close panel</button>
+    }
+  </div>
+
+  <!-- Agenda list -->
+  <div class="overflow-y-auto rounded-xl border border-gray-100 bg-white shadow-sm"
+       style="max-height: 700px">
+
+    @if (groupedEvents().length === 0) {
+      <p data-testid="empty-state"
+         class="flex items-center justify-center h-32 text-sm text-gray-400">
+        No events scheduled for this week.
+      </p>
+    }
+
+    @for (group of groupedEvents(); track group.date) {
+
+      <!-- Day header -->
+      <div class="sticky top-0 z-10 bg-gray-50 border-b border-gray-100
+                  px-4 py-2 flex items-baseline gap-2">
+        <span class="text-sm font-semibold text-gray-700">{{ group.dateLabel }}</span>
+        <span class="text-xs text-gray-400">
+          {{ group.date | date:'d MMM' }}
+        </span>
+      </div>
+
+      <!-- Events for this day -->
+      @for (event of group.events; track event.id) {
+        <div
           data-testid="timeline-event"
-          class="ml-4 cursor-pointer group"
           (click)="selectEvent(event)"
+          class="flex items-start gap-3 px-4 py-3 border-b border-gray-50
+                 border-l-4 border-l-blue-500 cursor-pointer select-none
+                 hover:bg-blue-50 transition-colors"
+          [class.bg-blue-50]="selectedEvent()?.id === event.id"
+          [class.ring-inset]="selectedEvent()?.id === event.id"
+          [class.ring-1]="selectedEvent()?.id === event.id"
+          [class.ring-blue-300]="selectedEvent()?.id === event.id"
         >
-          <span class="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-500 group-hover:bg-blue-600 transition-colors"></span>
-          <time class="text-xs font-medium text-gray-400">
-            {{ event.start | date:'HH:mm' }} – {{ event.end | date:'HH:mm' }}
-          </time>
-          <p class="text-sm font-semibold text-gray-800 truncate mt-0.5">{{ event.summary }}</p>
-        </li>
+          <div class="w-20 flex-shrink-0 text-right">
+            <p class="text-xs font-medium text-blue-600 leading-tight">
+              {{ event.start | date:'HH:mm' }}
+            </p>
+            <p class="text-xs text-gray-400 leading-tight">
+              {{ event.end | date:'HH:mm' }}
+            </p>
+          </div>
+          <p class="text-sm font-medium text-gray-800 leading-tight pt-0.5 truncate">
+            {{ event.summary }}
+          </p>
+        </div>
       }
-    </ol>
-  }
 
+    }
+
+  </div>
+
+  <!-- Edit panel -->
   @if (selectedEvent()) {
-    <div data-testid="edit-form" class="mt-6 bg-gray-50 border border-gray-200 rounded-xl p-4">
-      <h3 class="text-sm font-semibold text-gray-700 mb-3">Edit Event</h3>
-      <form [formGroup]="editForm" (ngSubmit)="save()" class="space-y-3">
+    <div data-testid="edit-form"
+         class="mt-4 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-4 pt-4 pb-2 border-b border-gray-100">
+        <h3 class="text-sm font-semibold text-gray-700">Edit Event</h3>
+        <a [href]="selectedEvent()!.htmlLink" target="_blank" rel="noopener"
+           class="text-xs text-blue-500 hover:underline">Open in Google ↗</a>
+      </div>
+      <form [formGroup]="editForm" (ngSubmit)="save()" class="p-4 space-y-3">
         <div>
           <label class="block text-xs font-medium text-gray-500 mb-1">Summary</label>
           <input
             data-testid="summary-input"
             formControlName="summary"
             type="text"
-            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
         </div>
         <div>
@@ -39,18 +89,31 @@
           <textarea
             formControlName="description"
             rows="2"
-            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
           ></textarea>
         </div>
-        <button
-          data-testid="save-btn"
-          type="submit"
-          [disabled]="editForm.invalid || saving()"
-          class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold py-2 rounded-lg transition-colors"
-        >
-          {{ saving() ? 'Saving…' : 'Save' }}
-        </button>
+        <div class="flex gap-2">
+          <button
+            data-testid="save-btn"
+            type="submit"
+            [disabled]="editForm.invalid || saving()"
+            class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50
+                   text-white text-sm font-semibold py-2 rounded-lg transition-colors"
+          >
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+          <button
+            type="button"
+            (click)="closeEdit()"
+            class="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-500
+                   hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
       </form>
     </div>
   }
+
 </div>

@@ -12,10 +12,10 @@ export class CalendarService {
   private readonly _events = signal<CalendarEvent[]>([]);
   readonly events = computed(() => this._events());
 
-  getTodayEvents() {
-    const now = new Date();
+  getWeeklyEvents() {
+    const now   = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-    const end   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    const end   = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
     return this.http.get<CalendarEvent[]>(this.apiUrl, {
       params: { start: start.toISOString(), end: end.toISOString() }
     }).pipe(tap(events => this._events.set(events)));

@@ -6,22 +6,30 @@ import { CalendarTimelineComponent } from './calendar-timeline.component';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarEvent } from '../../../../core/models/calendar-event.model';
 
-const mockEvent = (id = 'ev1'): CalendarEvent => ({
+// Local-time ISO string for a given day offset from today
+function localIso(dayOffset: number, hour: number, minute = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dayOffset);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+const mockEvent = (id: string, dayOffset = 0): CalendarEvent => ({
   id,
-  summary: `Event ${id}`,
+  summary:   `Event ${id}`,
   description: `Desc ${id}`,
-  start: '2026-03-24T09:00:00.000Z',
-  end:   '2026-03-24T10:00:00.000Z',
-  htmlLink: `https://calendar.google.com/event?eid=${id}`
+  start:     localIso(dayOffset, 9),
+  end:       localIso(dayOffset, 10),
+  htmlLink:  `https://calendar.google.com/event?eid=${id}`
 });
 
 function createMockService(events: CalendarEvent[] = []) {
   const _events = signal<CalendarEvent[]>(events);
   return {
-    events: _events.asReadonly(),
-    _eventsSignal: _events,
-    getTodayEvents: vi.fn().mockReturnValue(of(events)),
-    updateEvent: vi.fn().mockReturnValue(of(null))
+    events:          _events.asReadonly(),
+    _eventsSignal:   _events,
+    getWeeklyEvents: vi.fn().mockReturnValue(of(events)),
+    updateEvent:     vi.fn().mockReturnValue(of(null))
   };
 }
 
@@ -46,31 +54,55 @@ describe('CalendarTimelineComponent', () => {
 
   it('should create', () => expect(fixture.componentInstance).toBeTruthy());
 
-  it('should call getTodayEvents on init', () => {
-    expect(mockService.getTodayEvents).toHaveBeenCalledOnce();
+  it('should call getWeeklyEvents on init', () => {
+    expect(mockService.getWeeklyEvents).toHaveBeenCalledOnce();
   });
 
   it('should show empty-state when no events', () => {
-    expect(fixture.nativeElement.textContent).toContain('No events scheduled');
+    expect(fixture.nativeElement.querySelector('[data-testid="empty-state"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[data-testid="timeline-event"]')).toBeNull();
   });
 
-  it('should render timeline events when signal has data', () => {
-    mockService._eventsSignal.set([mockEvent('ev1'), mockEvent('ev2')]);
+  it('should render events grouped by day', () => {
+    mockService._eventsSignal.set([
+      mockEvent('ev1', 0),
+      mockEvent('ev2', 0),
+      mockEvent('ev3', 2)
+    ]);
     fixture.detectChanges();
 
-    const items = fixture.nativeElement.querySelectorAll('[data-testid="timeline-event"]');
-    expect(items.length).toBe(2);
-    expect(items[0].textContent).toContain('Event ev1');
-    expect(items[1].textContent).toContain('Event ev2');
+    const events = fixture.nativeElement.querySelectorAll('[data-testid="timeline-event"]');
+    expect(events.length).toBe(3);
+  });
+
+  it('should label today\'s group as "Today"', () => {
+    mockService._eventsSignal.set([mockEvent('ev1', 0)]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Today');
+  });
+
+  it('should label tomorrow\'s group as "Tomorrow"', () => {
+    mockService._eventsSignal.set([mockEvent('ev1', 1)]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Tomorrow');
+  });
+
+  it('should not render a day header for days with no events', () => {
+    mockService._eventsSignal.set([mockEvent('ev1', 0), mockEvent('ev2', 3)]);
+    fixture.detectChanges();
+
+    // Day 1 and Day 2 have no events — only 2 day headers should appear
+    const headers = fixture.nativeElement.querySelectorAll('.sticky');
+    expect(headers.length).toBe(2);
   });
 
   it('should show edit form when an event is clicked', () => {
     mockService._eventsSignal.set([mockEvent('ev1')]);
     fixture.detectChanges();
 
-    const item: HTMLElement = fixture.nativeElement.querySelector('[data-testid="timeline-event"]');
-    item.click();
+    fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeTruthy();
@@ -79,8 +111,7 @@ describe('CalendarTimelineComponent', () => {
   });
 
   it('should call updateEvent and hide form on save', () => {
-    const ev = mockEvent('ev1');
-    mockService._eventsSignal.set([ev]);
+    mockService._eventsSignal.set([mockEvent('ev1')]);
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
@@ -99,51 +130,44 @@ describe('CalendarTimelineComponent', () => {
 
     fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeTruthy();
 
-    const buttons: NodeListOf<HTMLButtonElement> =
-      fixture.nativeElement.querySelectorAll('[data-testid="edit-form"] button[type="button"]');
-    buttons[0].click();
+    const cancel: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="edit-form"] button[type="button"]');
+    cancel.click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeNull();
   });
 
-  describe('calculatePosition()', () => {
-    let component: CalendarTimelineComponent;
+  describe('groupedEvents()', () => {
+    it('should return one group per distinct day', () => {
+      mockService._eventsSignal.set([
+        mockEvent('a', 0), mockEvent('b', 0), mockEvent('c', 2)
+      ]);
+      fixture.detectChanges();
 
-    beforeEach(() => { component = fixture.componentInstance; });
-
-    it('should return top and height as px strings for a 1-hour event', () => {
-      // Use local-time strings (no Z) so getHours() returns exactly 9
-      const pos = component.calculatePosition(
-        '2026-03-24T09:00:00',
-        '2026-03-24T10:00:00'
-      );
-      expect(pos.top).toBe('540px');   // 9h * 60 = 540
-      expect(pos.height).toBe('60px'); // 60 min = 60px
+      expect(fixture.componentInstance.groupedEvents().length).toBe(2);
     });
 
-    it('should enforce minimum height of 20px for very short events', () => {
-      const pos = component.calculatePosition(
-        '2026-03-24T09:00:00',
-        '2026-03-24T09:05:00'  // 5 min → 5px, clamped to 20px
-      );
-      expect(pos.height).toBe('20px');
+    it('should sort groups chronologically', () => {
+      mockService._eventsSignal.set([mockEvent('later', 3), mockEvent('earlier', 0)]);
+      fixture.detectChanges();
+
+      const groups = fixture.componentInstance.groupedEvents();
+      expect(groups[0].dateLabel).toBe('Today');
     });
 
-    it('should calculate correct top for midnight event', () => {
-      const pos = component.calculatePosition(
-        '2026-03-24T00:00:00',
-        '2026-03-24T00:30:00'
-      );
-      expect(pos.top).toBe('0px');
-      expect(pos.height).toBe('30px');
-    });
+    it('should assign correct labels', () => {
+      mockService._eventsSignal.set([
+        mockEvent('a', 0),
+        mockEvent('b', 1),
+        mockEvent('c', 5)
+      ]);
+      fixture.detectChanges();
 
-    it('nowTopPx should be initialised with a non-negative number', () => {
-      expect(component.nowTopPx()).toBeGreaterThanOrEqual(0);
-      expect(component.nowTopPx()).toBeLessThan(1440);
+      const labels = fixture.componentInstance.groupedEvents().map(g => g.dateLabel);
+      expect(labels[0]).toBe('Today');
+      expect(labels[1]).toBe('Tomorrow');
+      expect(labels[2]).toMatch(/^\w{3},?\s\d{1,2}\s\w{3}$/); // e.g. "Sun 29 Mar"
     });
   });
 });
