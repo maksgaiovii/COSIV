@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEnergyLogService, EnergyLogService>();
         services.AddScoped<IBookService, BookService>();
         services.AddScoped<IBookInsightService, BookInsightService>();
+        services.AddScoped<IPlanItemService, PlanItemService>();
 
         services.Configure<GroqApiSettings>(configuration.GetSection("GroqApi"));
         services.AddHttpClient<IGroqApiClient, GroqApiClient>();

@@ -42,6 +42,11 @@ export const routes: Routes = [
         path: 'focus',
         loadComponent: () =>
           import('./features/focus/focus.component').then(m => m.FocusComponent)
+      },
+      {
+        path: 'plans',
+        loadComponent: () =>
+          import('./features/plans/plans.component').then(m => m.PlansComponent)
       }
     ]
   }

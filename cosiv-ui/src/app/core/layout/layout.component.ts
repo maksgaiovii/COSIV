@@ -58,6 +58,7 @@ export class LayoutComponent {
   readonly navItems: NavItem[] = [
     { label: 'Dashboard', icon: '⚡', path: '/dashboard' },
     { label: 'Library',   icon: '📚', path: '/library' },
+    { label: 'Plans',     icon: '📝', path: '/plans' },
     { label: 'Focus',     icon: '🎯', path: '/focus' }
   ];
 }

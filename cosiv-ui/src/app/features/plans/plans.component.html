@@ -1,0 +1,242 @@
+<div class="p-8 max-w-6xl mx-auto">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Plans</h1>
+    <button
+      data-testid="add-plan-btn"
+      (click)="openCreate()"
+      class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium
+             rounded-lg hover:bg-indigo-700 transition-colors shadow-sm">
+      <span class="text-base leading-none">+</span> New Plan
+    </button>
+  </div>
+
+  <!-- Empty state -->
+  @if (plans().length === 0) {
+    <div class="flex flex-col items-center justify-center py-24 text-gray-400 gap-3">
+      <span class="text-5xl">📝</span>
+      <p class="text-sm">No plans yet. Create your first note or to-do list!</p>
+    </div>
+  }
+
+  <!-- Masonry-style grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    @for (plan of sortedPlans(); track plan.id) {
+      <div
+        data-testid="plan-card"
+        class="rounded-xl border shadow-sm p-4 flex flex-col gap-3 group transition-shadow hover:shadow-md
+               {{ cardClass(plan.color) }}">
+
+        <!-- Card header -->
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="text-sm font-semibold text-gray-800 leading-tight flex-1">{{ plan.title }}</h3>
+          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+            <!-- Pin -->
+            <button (click)="togglePin(plan)" [title]="plan.isPinned ? 'Unpin' : 'Pin'"
+                    class="p-1 rounded hover:bg-black/10 text-sm leading-none"
+                    [class.text-indigo-600]="plan.isPinned"
+                    [class.text-gray-400]="!plan.isPinned">📌</button>
+            <!-- Edit -->
+            <button data-testid="edit-plan-btn" (click)="openEdit(plan)"
+                    class="p-1 rounded hover:bg-black/10 text-sm leading-none text-gray-400">✏️</button>
+            <!-- Delete -->
+            <button data-testid="delete-plan-btn" (click)="delete(plan.id)"
+                    class="p-1 rounded hover:bg-black/10 text-sm leading-none text-red-400">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Note content -->
+        @if (plan.type === 'Note' && plan.content) {
+          <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{{ plan.content }}</p>
+        }
+
+        <!-- TodoList checklist -->
+        @if (plan.type === 'TodoList' && plan.checklist?.length) {
+          <ul class="space-y-1.5">
+            @for (item of plan.checklist; track $index) {
+              <li class="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  [checked]="item.done"
+                  (change)="toggleChecklistItem(plan, $index)"
+                  class="w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer flex-shrink-0"
+                />
+                <span class="text-sm text-gray-700 leading-tight"
+                      [class.line-through]="item.done"
+                      [class.text-gray-400]="item.done">{{ item.text }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- Footer: type pill -->
+        <div class="mt-auto pt-1 flex items-center justify-between">
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full"
+                [class.bg-indigo-100]="plan.type === 'Note'"
+                [class.text-indigo-600]="plan.type === 'Note'"
+                [class.bg-emerald-100]="plan.type === 'TodoList'"
+                [class.text-emerald-600]="plan.type === 'TodoList'">
+            {{ plan.type === 'Note' ? '📝 Note' : '✅ Todo' }}
+          </span>
+          @if (plan.isPinned) {
+            <span class="text-xs text-indigo-400 font-medium">pinned</span>
+          }
+        </div>
+
+      </div>
+    }
+  </div>
+
+</div>
+
+<!-- ── Create / Edit Modal ──────────────────────────────────────────────────── -->
+@if (showModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    (click)="closeModal()">
+
+    <div
+      data-testid="plan-modal"
+      class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden"
+      (click)="$event.stopPropagation()">
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+
+        <!-- Modal header -->
+        <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
+          <h3 class="font-semibold text-gray-800">
+            {{ editTarget() ? 'Edit Plan' : 'New Plan' }}
+          </h3>
+          <button type="button" (click)="closeModal()"
+                  class="text-gray-400 hover:text-gray-600 transition-colors" aria-label="Close">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal body -->
+        <div class="px-6 py-5 space-y-4 max-h-[65vh] overflow-y-auto">
+
+          <!-- Title -->
+          <div class="border-b-2 border-gray-200 focus-within:border-indigo-500 transition-colors">
+            <input
+              data-testid="plan-title-input"
+              formControlName="title"
+              type="text"
+              placeholder="Title"
+              class="w-full text-base font-semibold text-gray-800 bg-transparent
+                     outline-none placeholder:text-gray-300 pb-1"
+            />
+          </div>
+
+          <!-- Type toggle -->
+          <div class="flex rounded-lg overflow-hidden border border-gray-200 text-xs font-medium w-fit">
+            <button
+              type="button"
+              (click)="form.patchValue({ type: 'Note' })"
+              class="px-4 py-1.5 transition-colors"
+              [class.bg-indigo-600]="form.get('type')!.value === 'Note'"
+              [class.text-white]="form.get('type')!.value === 'Note'"
+              [class.bg-white]="form.get('type')!.value !== 'Note'"
+              [class.text-gray-500]="form.get('type')!.value !== 'Note'"
+            >📝 Note</button>
+            <button
+              type="button"
+              (click)="form.patchValue({ type: 'TodoList' }); checklistDraft().length === 0 && null"
+              class="px-4 py-1.5 border-l border-gray-200 transition-colors"
+              [class.bg-indigo-600]="form.get('type')!.value === 'TodoList'"
+              [class.text-white]="form.get('type')!.value === 'TodoList'"
+              [class.bg-white]="form.get('type')!.value !== 'TodoList'"
+              [class.text-gray-500]="form.get('type')!.value !== 'TodoList'"
+            >✅ Todo List</button>
+          </div>
+
+          <!-- Note content -->
+          @if (form.get('type')!.value === 'Note') {
+            <textarea
+              data-testid="plan-content-input"
+              formControlName="content"
+              rows="5"
+              placeholder="Write your note…"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm
+                     text-gray-700 placeholder:text-gray-300 resize-none
+                     focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none
+                     transition-colors"
+            ></textarea>
+          }
+
+          <!-- Checklist -->
+          @if (form.get('type')!.value === 'TodoList') {
+            <div class="space-y-2">
+              @for (item of checklistDraft(); track $index) {
+                <div class="flex items-center gap-2 group/item">
+                  <input type="checkbox" [checked]="item.done" (change)="toggleDraftItem($index)"
+                         class="w-3.5 h-3.5 rounded accent-indigo-600" />
+                  <span class="text-sm flex-1 text-gray-700"
+                        [class.line-through]="item.done"
+                        [class.text-gray-400]="item.done">{{ item.text }}</span>
+                  <button type="button" (click)="removeChecklistItem($index)"
+                          class="opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600
+                                 text-xs font-bold leading-none transition-opacity">✕</button>
+                </div>
+              }
+              <div class="flex gap-2 pt-1">
+                <input
+                  data-testid="checklist-item-input"
+                  #newItemInput
+                  type="text"
+                  placeholder="Add item…"
+                  (keydown.enter)="$event.preventDefault(); addChecklistItem(newItemInput)"
+                  class="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm
+                         focus:border-indigo-500 focus:outline-none placeholder:text-gray-300"
+                />
+                <button type="button" (click)="addChecklistItem(newItemInput)"
+                        class="px-3 py-1.5 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors text-gray-600">
+                  Add
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Color swatches -->
+          <div>
+            <p class="text-xs font-medium text-gray-400 mb-2">Color</p>
+            <div class="flex gap-2 flex-wrap">
+              @for (color of colorSwatches; track color) {
+                <button
+                  type="button"
+                  (click)="form.patchValue({ color })"
+                  class="w-6 h-6 rounded-full transition-transform hover:scale-110
+                         {{ swatchClass[color] }}"
+                  [class.ring-2]="form.get('color')!.value === color"
+                  [class.ring-offset-1]="form.get('color')!.value === color"
+                  [class.ring-indigo-500]="form.get('color')!.value === color"
+                  [title]="color || 'Default'"
+                ></button>
+              }
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Modal footer -->
+        <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100">
+          <button type="button" (click)="closeModal()"
+                  class="px-4 py-2 rounded-lg text-sm font-medium text-gray-500
+                         hover:bg-gray-100 transition-colors">Cancel</button>
+          <button
+            data-testid="save-plan-btn"
+            type="submit"
+            [disabled]="form.invalid || saving()"
+            class="px-4 py-2 rounded-lg text-sm font-medium text-white
+                   bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors">
+            {{ saving() ? 'Saving…' : (editTarget() ? 'Save Changes' : 'Create') }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+}

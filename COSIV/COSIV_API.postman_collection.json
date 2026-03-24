@@ -24,6 +24,11 @@
       "key": "insightId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "planItemId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -60,8 +65,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs"
+              ]
             }
           }
         },
@@ -72,8 +83,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs"
+              ]
             }
           }
         },
@@ -84,8 +101,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs",
+                "{{energyLogId}}"
+              ]
             }
           }
         },
@@ -105,8 +129,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs",
+                "{{energyLogId}}"
+              ]
             }
           }
         },
@@ -117,8 +148,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs/trends?days=7",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs", "trends"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs",
+                "trends"
+              ],
               "query": [
                 {
                   "key": "days",
@@ -135,14 +173,20 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/energy-logs/{{energyLogId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "energy-logs", "{{energyLogId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "energy-logs",
+                "{{energyLogId}}"
+              ]
             }
           }
         }
       ]
-    }
-    ,
+    },
     {
       "name": "Books",
       "item": [
@@ -164,15 +208,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"status\": 0,\n  \"requiredEnergyLevel\": 6\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/books",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books"
+              ]
             }
           }
         },
@@ -183,8 +238,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/books",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books"
+              ]
             }
           }
         },
@@ -195,8 +256,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}"
+              ]
             }
           }
         },
@@ -204,15 +272,27 @@
           "name": "Update Book",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"status\": 2,\n  \"requiredEnergyLevel\": 5,\n  \"currentChapter\": \"Chapter 12\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}"
+              ]
             }
           }
         },
@@ -223,8 +303,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}"
+              ]
             }
           }
         }
@@ -251,15 +338,28 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"chapterReference\": \"Chapter 3\",\n  \"content\": \"Key principle: functions should do one thing and do it well.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}", "insights"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}",
+                "insights"
+              ]
             }
           }
         },
@@ -270,8 +370,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}", "insights"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}",
+                "insights"
+              ]
             }
           }
         },
@@ -282,8 +390,17 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/insights/{{insightId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "books", "{{bookId}}", "insights", "{{insightId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookId}}",
+                "insights",
+                "{{insightId}}"
+              ]
             }
           }
         }
@@ -299,8 +416,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/login-url",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "login-url"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login-url"
+              ]
             }
           }
         },
@@ -311,9 +435,21 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/callback?code=REPLACE_WITH_CODE",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "callback"],
-              "query": [{ "key": "code", "value": "REPLACE_WITH_CODE" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "REPLACE_WITH_CODE"
+                }
+              ]
             }
           }
         }
@@ -329,8 +465,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/youtube/auth-url",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "youtube", "auth-url"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "youtube",
+                "auth-url"
+              ]
             }
           }
         },
@@ -341,9 +484,21 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/youtube/callback?code=REPLACE_WITH_CODE",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "youtube", "callback"],
-              "query": [{ "key": "code", "value": "REPLACE_WITH_CODE" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "youtube",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "REPLACE_WITH_CODE"
+                }
+              ]
             }
           }
         },
@@ -354,8 +509,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/youtube/playlists",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "youtube", "playlists"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "youtube",
+                "playlists"
+              ]
             }
           }
         }
@@ -371,11 +533,24 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/calendar/events?start=2026-03-24T00:00:00Z&end=2026-03-31T00:00:00Z",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "calendar", "events"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "calendar",
+                "events"
+              ],
               "query": [
-                { "key": "start", "value": "2026-03-24T00:00:00Z" },
-                { "key": "end",   "value": "2026-03-31T00:00:00Z" }
+                {
+                  "key": "start",
+                  "value": "2026-03-24T00:00:00Z"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-03-31T00:00:00Z"
+                }
               ]
             }
           }
@@ -384,15 +559,27 @@
           "name": "Create Event",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"summary\": \"Deep Work Block\",\n  \"description\": \"High-focus coding session\",\n  \"start\": \"2026-03-25T09:00:00Z\",\n  \"end\": \"2026-03-25T11:00:00Z\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/calendar/events",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "calendar", "events"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "calendar",
+                "events"
+              ]
             }
           }
         },
@@ -400,15 +587,28 @@
           "name": "Update Event",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"summary\": \"Deep Work Block (updated)\",\n  \"description\": \"Extended session\",\n  \"start\": \"2026-03-25T09:00:00Z\",\n  \"end\": \"2026-03-25T12:00:00Z\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/calendar/events/REPLACE_WITH_EVENT_ID",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "calendar", "events", "REPLACE_WITH_EVENT_ID"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "calendar",
+                "events",
+                "REPLACE_WITH_EVENT_ID"
+              ]
             }
           }
         },
@@ -419,8 +619,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/calendar/events/REPLACE_WITH_EVENT_ID",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "calendar", "events", "REPLACE_WITH_EVENT_ID"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "calendar",
+                "events",
+                "REPLACE_WITH_EVENT_ID"
+              ]
             }
           }
         }
@@ -436,8 +644,185 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/assistant/daily",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "assistant", "daily"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assistant",
+                "daily"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "PlanItems",
+      "item": [
+        {
+          "name": "Get All Plan Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Plan Item by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items/{{planItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items",
+                "{{planItemId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Plan Item (Note)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Shopping list\",\n  \"type\": \"Note\",\n  \"content\": \"Milk, eggs, bread\",\n  \"color\": \"yellow\",\n  \"isPinned\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Plan Item (TodoList)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Morning routine\",\n  \"type\": \"TodoList\",\n  \"checklist\": [\n    {\n      \"text\": \"Meditate\",\n      \"done\": false\n    },\n    {\n      \"text\": \"Exercise\",\n      \"done\": false\n    }\n  ],\n  \"color\": \"green\",\n  \"isPinned\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Plan Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated title\",\n  \"type\": \"Note\",\n  \"content\": \"Updated content\",\n  \"color\": \"blue\",\n  \"isPinned\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items/{{planItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items",
+                "{{planItemId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Plan Item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plan-items/{{planItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plan-items",
+                "{{planItemId}}"
+              ]
             }
           }
         }
