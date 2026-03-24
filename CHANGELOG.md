@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **iOS-Style Drum Picker:** Replaced `datetime-local` inputs in the Edit Event modal with scroll-snap drum columns (hours 00–23, minutes 00–59). Features gradient overlays, blue highlight on selected value, click-to-scroll, and 80 ms debounced scroll→form sync. 24 h format enforced throughout.
 - **Multi-Tenant Auth (Phase 5):** Unified Google OAuth 2.0 → JWT login flow via `GET /api/v1/auth/login-url` and `GET /api/v1/auth/callback`. Scopes: `email profile youtube.readonly calendar`. Issues a signed HS256 JWT (7-day TTL) containing `userId` claim. User model stored in MongoDB.
 - `User` model (`Id`, `Email`, `Name`, `CreatedAt`) with generic repository backing.
 - `IAuthService` / `AuthService`: code exchange → Google profile fetch → find-or-create User → upsert `IntegrationTokens` with `UserId` → JWT generation.
