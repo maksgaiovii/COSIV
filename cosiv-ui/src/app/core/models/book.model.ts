@@ -17,7 +17,6 @@ export interface CreateBookRequest {
   title: string;
   author: string;
   status: BookStatus;
-  requiredEnergyLevel: number;
 }
 
 export interface UpdateBookRequest {

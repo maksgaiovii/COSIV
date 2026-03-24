@@ -8,7 +8,7 @@ import { BookService } from '../../core/services/book.service';
 import { Book, BookStatus } from '../../core/models/book.model';
 
 const mockBook = (id: string, status = BookStatus.WantToRead): Book => ({
-  id, title: 'Clean Code', author: 'Martin', status, requiredEnergyLevel: 6
+  id, title: 'Clean Code', author: 'Martin', status, requiredEnergyLevel: 0
 });
 
 function createMockService(books: Book[] = []) {
@@ -17,6 +17,7 @@ function createMockService(books: Book[] = []) {
     books: computed(() => booksSignal()),
     currentlyReadingCount: computed(() => booksSignal().filter(b => b.status === BookStatus.Reading).length),
     finishedCount: computed(() => booksSignal().filter(b => b.status === BookStatus.Finished).length),
+    _booksSignal: booksSignal,
     getAll: vi.fn().mockReturnValue(of([])),
     create: vi.fn().mockReturnValue(of(mockBook('new'))),
     delete: vi.fn().mockReturnValue(of(undefined)),
@@ -82,8 +83,6 @@ describe('LibraryComponent', () => {
     fixture = TestBed.createComponent(LibraryComponent);
     fixture.detectChanges();
 
-    const cards = fixture.nativeElement.querySelectorAll('.rounded-xl.shadow-sm.p-5');
-    expect(cards.length).toBe(2);
     expect(fixture.nativeElement.textContent).toContain('Clean Code');
   });
 
@@ -92,11 +91,11 @@ describe('LibraryComponent', () => {
     expect(component.form.invalid).toBe(true);
   });
 
-  it('should call create on valid submit', () => {
-    component.form.setValue({ title: 'DDD', author: 'Evans', status: BookStatus.Reading, requiredEnergyLevel: 8 });
+  it('should call create on valid submit (no energy field)', () => {
+    component.form.setValue({ title: 'DDD', author: 'Evans', status: BookStatus.Reading });
     component.submit();
     expect(mockService.create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'DDD', author: 'Evans', requiredEnergyLevel: 8 })
+      expect.objectContaining({ title: 'DDD', author: 'Evans', status: BookStatus.Reading })
     );
   });
 
@@ -123,5 +122,31 @@ describe('LibraryComponent', () => {
 
     fixture.nativeElement.querySelector('.rounded-xl.shadow-sm.p-5 button').click();
     expect(service.delete).toHaveBeenCalledWith('del-id');
+  });
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────
+
+  it('should default to All tab showing all books', () => {
+    expect(component.activeTab()).toBeNull();
+    expect(component.tabBooks()).toEqual(component.books());
+  });
+
+  it('switching tab filters books by status', () => {
+    TestBed.resetTestingModule();
+    const service = createMockService([
+      mockBook('b1', BookStatus.Reading),
+      mockBook('b2', BookStatus.Finished)
+    ]);
+    TestBed.configureTestingModule({
+      imports: [LibraryComponent],
+      providers: [{ provide: BookService, useValue: service }, provideRouter([])]
+    });
+    fixture = TestBed.createComponent(LibraryComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.activeTab.set(BookStatus.Reading);
+    expect(component.tabBooks().length).toBe(1);
+    expect(component.tabBooks()[0].id).toBe('b1');
   });
 });

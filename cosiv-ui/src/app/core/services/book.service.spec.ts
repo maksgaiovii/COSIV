@@ -33,13 +33,13 @@ describe('BookService', () => {
     expect(service.books().length).toBe(2);
   });
 
-  it('create() should POST and append to signal', () => {
-    const req: CreateBookRequest = { title: 'DDD', author: 'Evans', status: BookStatus.Reading, requiredEnergyLevel: 8 };
+  it('create() should POST with requiredEnergyLevel:0 and append to signal', () => {
+    const req: CreateBookRequest = { title: 'DDD', author: 'Evans', status: BookStatus.Reading };
     const created = mockBook('new');
     service.create(req).subscribe();
     const r = httpMock.expectOne(API_URL);
     expect(r.request.method).toBe('POST');
-    expect(r.request.body).toEqual(req);
+    expect(r.request.body).toEqual({ ...req, requiredEnergyLevel: 0 });
     r.flush(created);
     expect(service.books()).toContain(created);
   });
@@ -57,15 +57,28 @@ describe('BookService', () => {
     expect(service.books()[0].id).toBe('b2');
   });
 
-  it('updateStatus() should PUT and update signal', () => {
-    service.getAll().subscribe();
-    httpMock.expectOne(API_URL).flush([mockBook('b1')]);
+  describe('updateStatus()', () => {
+    it('should update signal optimistically before HTTP response', () => {
+      service.getAll().subscribe();
+      httpMock.expectOne(API_URL).flush([mockBook('b1')]);
 
-    service.updateStatus('b1', BookStatus.Finished).subscribe();
-    const r = httpMock.expectOne(`${API_URL}/b1`);
-    expect(r.request.method).toBe('PUT');
-    r.flush(null);
+      service.updateStatus('b1', BookStatus.Finished).subscribe();
+      // Signal reflects new status immediately (before flush)
+      expect(service.books()[0].status).toBe(BookStatus.Finished);
 
-    expect(service.books()[0].status).toBe(BookStatus.Finished);
+      httpMock.expectOne(`${API_URL}/b1`).flush(null);
+      expect(service.books()[0].status).toBe(BookStatus.Finished);
+    });
+
+    it('should rollback signal on HTTP error', () => {
+      service.getAll().subscribe();
+      httpMock.expectOne(API_URL).flush([mockBook('b1')]);
+
+      service.updateStatus('b1', BookStatus.Finished).subscribe({ error: () => {} });
+      expect(service.books()[0].status).toBe(BookStatus.Finished); // optimistic
+
+      httpMock.expectOne(`${API_URL}/b1`).flush('err', { status: 500, statusText: 'Server Error' });
+      expect(service.books()[0].status).toBe(BookStatus.WantToRead); // rolled back
+    });
   });
 });

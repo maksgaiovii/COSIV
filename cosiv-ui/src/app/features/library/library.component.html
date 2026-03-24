@@ -26,7 +26,7 @@
   <!-- Add Book Form -->
   <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
     <h2 class="text-lg font-semibold text-gray-700 mb-4">Add Book</h2>
-    <form [formGroup]="form" (ngSubmit)="submit()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
 
       <div class="lg:col-span-2">
         <label class="block text-xs font-medium text-gray-500 mb-1">Title</label>
@@ -50,13 +50,7 @@
         </select>
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-gray-500 mb-1">⚡ Min Energy (1–10)</label>
-        <input type="number" formControlName="requiredEnergyLevel" min="1" max="10"
-          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-      </div>
-
-      <div class="lg:col-span-5 flex justify-end">
+      <div class="lg:col-span-4 flex justify-end">
         <button type="submit" [disabled]="form.invalid"
           class="px-6 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-40 transition-colors">
           + Add Book
@@ -66,43 +60,68 @@
     </form>
   </div>
 
-  <!-- Book Grid -->
-  @if (books().length === 0) {
+  <!-- Status tabs -->
+  <div class="flex gap-2 mb-5 flex-wrap">
+    @for (tab of tabs; track tab.label) {
+      <button
+        data-testid="status-tab"
+        (click)="activeTab.set(tab.value)"
+        class="px-4 py-1.5 rounded-full text-sm font-medium transition-colors"
+        [class.bg-indigo-600]="activeTab() === tab.value"
+        [class.text-white]="activeTab() === tab.value"
+        [class.bg-gray-100]="activeTab() !== tab.value"
+        [class.text-gray-600]="activeTab() !== tab.value"
+      >
+        {{ tab.label }}
+        @if (tab.value === null) { ({{ books().length }}) }
+        @else if (tab.value === BookStatus.WantToRead) { ({{ wantToReadCount() }}) }
+        @else if (tab.value === BookStatus.Reading) { ({{ currentlyReadingCount() }}) }
+        @else { ({{ finishedCount() }}) }
+      </button>
+    }
+  </div>
+
+  <!-- Empty state -->
+  @if (tabBooks().length === 0) {
     <div class="bg-white rounded-xl shadow-sm p-10 text-center text-gray-400 text-sm">
-      No books yet. Add your first one!
+      @if (activeTab() === null) { No books yet. Add your first one! }
+      @else { No books in this category. }
     </div>
   }
 
+  <!-- Book grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    @for (book of books(); track book.id) {
-      <div class="bg-white rounded-xl shadow-sm p-5 flex flex-col gap-3">
-        <div>
-          <h3 class="text-base font-bold text-gray-800 leading-tight">{{ book.title }}</h3>
-          <p class="text-sm text-gray-500 mt-0.5">{{ book.author }}</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
+    @for (book of tabBooks(); track book.id) {
+      <div class="bg-white rounded-xl shadow-sm p-5 flex gap-4">
+
+        <!-- Clickable info area -->
+        <a [routerLink]="['/library', book.id]"
+           class="flex-1 min-w-0 group cursor-pointer">
+          <h3 class="text-base font-bold text-gray-800 group-hover:text-indigo-600
+                     leading-tight transition-colors truncate">{{ book.title }}</h3>
+          <p class="text-sm text-gray-500 mt-0.5 truncate">{{ book.author }}</p>
+          @if (book.currentChapter && book.status === BookStatus.Reading) {
+            <p class="text-xs text-blue-500 mt-1.5 truncate">📖 {{ book.currentChapter }}</p>
+          }
+        </a>
+
+        <!-- Actions -->
+        <div class="flex flex-col items-end gap-2 flex-shrink-0">
           <select
-            [value]="book.status"
             (change)="onStatusChange(book.id, $any($event.target).value)"
-            class="text-xs font-medium px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-400 appearance-none {{ statusSelectColors[book.status] }}">
+            class="text-xs font-medium px-2.5 py-1 rounded-full border-0 cursor-pointer
+                   focus:outline-none focus:ring-2 focus:ring-indigo-400 appearance-none
+                   {{ statusSelectColors[book.status] }}">
             @for (opt of statusOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value" [selected]="book.status === opt.value">{{ opt.label }}</option>
             }
           </select>
-          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
-            ⚡ Energy {{ book.requiredEnergyLevel }}/10
-          </span>
-        </div>
-        <div class="mt-auto flex justify-between items-center">
-          <a [routerLink]="['/library', book.id]"
-            class="text-xs text-indigo-600 hover:text-indigo-800 font-medium transition-colors">
-            View Details →
-          </a>
           <button (click)="delete(book.id)"
             class="text-xs text-red-400 hover:text-red-600 font-medium transition-colors">
             Delete
           </button>
         </div>
+
       </div>
     }
   </div>
