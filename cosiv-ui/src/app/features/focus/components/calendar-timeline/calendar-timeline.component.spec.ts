@@ -92,4 +92,58 @@ describe('CalendarTimelineComponent', () => {
     expect(mockService.updateEvent).toHaveBeenCalledWith('ev1', 'Event ev1', 'Desc ev1');
     expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeNull();
   });
+
+  it('should hide edit form when Cancel is clicked', () => {
+    mockService._eventsSignal.set([mockEvent('ev1')]);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-testid="timeline-event"]').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeTruthy();
+
+    const buttons: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll('[data-testid="edit-form"] button[type="button"]');
+    buttons[0].click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="edit-form"]')).toBeNull();
+  });
+
+  describe('calculatePosition()', () => {
+    let component: CalendarTimelineComponent;
+
+    beforeEach(() => { component = fixture.componentInstance; });
+
+    it('should return top and height as px strings for a 1-hour event', () => {
+      // Use local-time strings (no Z) so getHours() returns exactly 9
+      const pos = component.calculatePosition(
+        '2026-03-24T09:00:00',
+        '2026-03-24T10:00:00'
+      );
+      expect(pos.top).toBe('540px');   // 9h * 60 = 540
+      expect(pos.height).toBe('60px'); // 60 min = 60px
+    });
+
+    it('should enforce minimum height of 20px for very short events', () => {
+      const pos = component.calculatePosition(
+        '2026-03-24T09:00:00',
+        '2026-03-24T09:05:00'  // 5 min → 5px, clamped to 20px
+      );
+      expect(pos.height).toBe('20px');
+    });
+
+    it('should calculate correct top for midnight event', () => {
+      const pos = component.calculatePosition(
+        '2026-03-24T00:00:00',
+        '2026-03-24T00:30:00'
+      );
+      expect(pos.top).toBe('0px');
+      expect(pos.height).toBe('30px');
+    });
+
+    it('nowTopPx should be initialised with a non-negative number', () => {
+      expect(component.nowTopPx()).toBeGreaterThanOrEqual(0);
+      expect(component.nowTopPx()).toBeLessThan(1440);
+    });
+  });
 });
