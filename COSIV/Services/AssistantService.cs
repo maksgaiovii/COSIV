@@ -229,7 +229,11 @@ public class AssistantService(
             throw;
         }
 
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        };
         var result  = JsonSerializer.Deserialize<AiScheduleResponseDto>(json, options)
             ?? throw new InvalidOperationException("Groq returned null or unparseable schedule JSON.");
 
