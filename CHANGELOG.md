@@ -8,10 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Google Calendar Integration (Phase 4):** Full CRUD for Google Calendar events via `GET/POST /api/v1/calendar/events` and `PUT/DELETE /api/v1/calendar/events/{id}`.
+- `CalendarEventDto`, `CreateEventDto`, `UpdateEventDto` records.
+- `IGoogleCalendarService` / `GoogleCalendarService` backed by `Google.Apis.Calendar.v3`.
 - **YouTube Integration (Phase 3):** Google OAuth 2.0 flow with `GET /api/v1/youtube/auth-url`, `GET /api/v1/youtube/callback`, and `GET /api/v1/youtube/playlists` endpoints.
 - `IntegrationTokens` MongoDB model for persisting OAuth access/refresh tokens per provider.
 - `YouTubePlaylistDto` record for playlist response shape.
-- Google Calendar integration (planned).
+
+### Changed
+- OAuth scopes now request both `youtube.readonly` and `calendar` in a single consent flow; `IntegrationTokens.Provider` renamed from `"YouTube"` to `"Google"`.
 
 ## [0.1.0-alpha] - 2026-03-12
 

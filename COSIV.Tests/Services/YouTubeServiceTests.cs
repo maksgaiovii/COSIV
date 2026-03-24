@@ -38,6 +38,7 @@ public class YouTubeServiceTests
         Assert.Contains(ClientId, url);
         Assert.Contains(Uri.EscapeDataString(RedirectUri), url);
         Assert.Contains("youtube.readonly", url);
+        Assert.Contains("calendar", url);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public class YouTubeServiceTests
 
         _mockRepo.Verify(r => r.CreateAsync(
             It.Is<IntegrationTokens>(t =>
-                t.Provider == "YouTube" &&
+                t.Provider == "Google" &&
                 t.AccessToken == "access-token-new" &&
                 t.RefreshToken == "refresh-token-new"),
             default), Times.Once);
@@ -72,7 +73,7 @@ public class YouTubeServiceTests
         var existing = new IntegrationTokens
         {
             Id = existingId,
-            Provider = "YouTube",
+            Provider = "Google",
             AccessToken = "old-access",
             RefreshToken = "old-refresh",
             ExpiresAt = DateTime.UtcNow.AddHours(-1)
@@ -94,7 +95,7 @@ public class YouTubeServiceTests
             existingId,
             It.Is<IntegrationTokens>(t =>
                 t.Id == existingId &&
-                t.Provider == "YouTube" &&
+                t.Provider == "Google" &&
                 t.AccessToken == "new-access-token" &&
                 t.RefreshToken == "new-refresh-token"),
             default), Times.Once);
@@ -109,7 +110,7 @@ public class YouTubeServiceTests
         var existing = new IntegrationTokens
         {
             Id = existingId,
-            Provider = "YouTube",
+            Provider = "Google",
             AccessToken = "old-access",
             RefreshToken = "preserved-refresh",
             ExpiresAt = DateTime.UtcNow.AddHours(-1)

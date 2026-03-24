@@ -5,6 +5,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Services;
+using CalScope = Google.Apis.Calendar.v3.CalendarService.Scope;
 using YtService = Google.Apis.YouTube.v3.YouTubeService;
 using YtScope = Google.Apis.YouTube.v3.YouTubeService.Scope;
 
@@ -12,7 +13,7 @@ namespace COSIV.Services;
 
 public class YouTubeService(IConfiguration configuration, IMongoRepository<IntegrationTokens> tokenRepo) : IYouTubeService
 {
-    private const string Provider = "YouTube";
+    internal const string Provider = "Google";
     private const string RedirectUri = "http://localhost:5247/api/v1/youtube/callback";
 
     private GoogleAuthorizationCodeFlow CreateFlow() =>
@@ -23,7 +24,7 @@ public class YouTubeService(IConfiguration configuration, IMongoRepository<Integ
                 ClientId = configuration["YouTubeApi:ClientId"]!,
                 ClientSecret = configuration["YouTubeApi:ClientSecret"]!
             },
-            Scopes = [YtScope.YoutubeReadonly]
+            Scopes = [YtScope.YoutubeReadonly, CalScope.Calendar]
         });
 
     public string GetAuthorizationUrl() =>
@@ -60,7 +61,7 @@ public class YouTubeService(IConfiguration configuration, IMongoRepository<Integ
     {
         var token = (await tokenRepo.GetAllAsync(ct))
             .FirstOrDefault(t => t.Provider == Provider)
-            ?? throw new InvalidOperationException("YouTube not authenticated.");
+            ?? throw new InvalidOperationException("Google not authenticated.");
 
         var credential = GoogleCredential
             .FromAccessToken(token.AccessToken)

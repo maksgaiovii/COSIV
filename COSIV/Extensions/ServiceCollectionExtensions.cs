@@ -36,6 +36,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAssistantService, AssistantService>();
 
         services.AddScoped<IYouTubeService, YouTubeService>();
+        services.AddScoped<IGoogleCalendarService, GoogleCalendarService>();
 
         return services;
     }
