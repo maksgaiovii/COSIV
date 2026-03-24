@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, WritableSignal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SportsService } from '../../core/services/sports.service';
@@ -35,15 +35,15 @@ export class SportsComponent implements OnInit {
   }
 
   // ── Chip management ────────────────────────────────────────────────────────
-  addItem(signal: ReturnType<typeof this.draftSports>, value: string, reset: () => void) {
+  addItem(sig: WritableSignal<string[]>, value: string, reset: () => void) {
     const trimmed = value.trim();
-    if (!trimmed || signal().includes(trimmed)) return;
-    signal.update(arr => [...arr, trimmed]);
+    if (!trimmed || sig().includes(trimmed)) return;
+    sig.update(arr => [...arr, trimmed]);
     reset();
   }
 
-  removeItem(sig: ReturnType<typeof this.draftSports>, index: number) {
-    sig.update(arr => arr.filter((_, i) => i !== index));
+  removeItem(sig: WritableSignal<string[]>, index: number) {
+    sig.update(arr => arr.filter((_: string, i: number) => i !== index));
   }
 
   addSport()  { this.addItem(this.draftSports,  this.newSport,  () => this.newSport  = ''); }
