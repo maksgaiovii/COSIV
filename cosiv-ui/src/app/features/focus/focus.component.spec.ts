@@ -20,11 +20,14 @@ const mockEvent = (id = 'ev1'): CalendarEvent => ({
 });
 
 function createYtMock(playlists: YouTubePlaylist[] = []) {
-  const _playlists = signal<YouTubePlaylist[]>(playlists);
+  const _playlists  = signal<YouTubePlaylist[]>(playlists);
+  const _connected  = signal(false);
   return {
-    playlists: _playlists.asReadonly(),
+    playlists:       _playlists.asReadonly(),
+    connected:       _connected.asReadonly(),
     _playlistsSignal: _playlists,
-    getAuthUrl: vi.fn().mockReturnValue(of({ url: 'https://accounts.google.com/auth' })),
+    _connectedSignal: _connected,
+    getAuthUrl:  vi.fn().mockReturnValue(of({ url: 'https://accounts.google.com/auth' })),
     getPlaylists: vi.fn().mockReturnValue(of(playlists))
   };
 }
@@ -85,9 +88,18 @@ describe('FocusComponent', () => {
     expect(locationStub.href).toBe('https://accounts.google.com/auth');
   });
 
-  it('should show empty-state text when no playlists', () => {
+  it('should show "Connect Google" text when not connected and no playlists', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="playlist-card"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Connect your Google account');
+  });
+
+  it('should show "No playlists found" when connected but playlists is empty', () => {
+    ytMock._connectedSignal.set(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="playlist-card"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No playlists found');
+    expect(fixture.nativeElement.textContent).not.toContain('Connect your Google account');
   });
 
   it('should render playlist cards when signal has data', () => {

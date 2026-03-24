@@ -9,8 +9,10 @@ export class YouTubeService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/api/v1/youtube`;
 
-  private readonly _playlists = signal<YouTubePlaylist[]>([]);
-  readonly playlists = computed(() => this._playlists());
+  private readonly _playlists  = signal<YouTubePlaylist[]>([]);
+  private readonly _connected  = signal(false);
+  readonly playlists  = computed(() => this._playlists());
+  readonly connected  = this._connected.asReadonly();
 
   getAuthUrl() {
     return this.http.get<{ url: string }>(`${this.apiUrl}/auth-url`);
@@ -18,7 +20,7 @@ export class YouTubeService {
 
   getPlaylists() {
     return this.http.get<YouTubePlaylist[]>(`${this.apiUrl}/playlists`).pipe(
-      tap(playlists => this._playlists.set(playlists))
+      tap(playlists => { this._playlists.set(playlists); this._connected.set(true); })
     );
   }
 }

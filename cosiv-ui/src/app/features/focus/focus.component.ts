@@ -47,6 +47,8 @@ import { CalendarTimelineComponent } from './components/calendar-timeline/calend
                 </div>
               }
             </div>
+          } @else if (youTubeService.connected()) {
+            <p class="text-gray-400 text-sm mt-4">No playlists found in your YouTube account.</p>
           } @else {
             <p class="text-gray-400 text-sm mt-4">Connect your Google account to see your playlists here.</p>
           }
