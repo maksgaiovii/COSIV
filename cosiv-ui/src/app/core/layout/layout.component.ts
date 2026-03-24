@@ -56,9 +56,10 @@ export class LayoutComponent {
   readonly authService = inject(AuthService);
 
   readonly navItems: NavItem[] = [
-    { label: 'Dashboard', icon: '⚡', path: '/dashboard' },
-    { label: 'Library',   icon: '📚', path: '/library' },
-    { label: 'Plans',     icon: '📝', path: '/plans' },
-    { label: 'Focus',     icon: '🎯', path: '/focus' }
+    { label: 'Dashboard',      icon: '⚡', path: '/dashboard' },
+    { label: 'Library',        icon: '📚', path: '/library' },
+    { label: 'Plans',          icon: '📝', path: '/plans' },
+    { label: 'Focus',          icon: '🎯', path: '/focus' },
+    { label: 'Smart Planner',  icon: '✨', path: '/planner' }
   ];
 }

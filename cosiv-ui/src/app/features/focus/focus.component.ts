@@ -1,19 +1,13 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { YouTubeService } from '../../core/services/youtube.service';
 import { CalendarTimelineComponent } from './components/calendar-timeline/calendar-timeline.component';
-import { SmartPlannerComponent } from './components/smart-planner/smart-planner.component';
 
 @Component({
   selector: 'app-focus',
   standalone: true,
-  imports: [CalendarTimelineComponent, SmartPlannerComponent],
+  imports: [CalendarTimelineComponent],
   template: `
     <div class="p-8">
-      <!-- Smart Schedule Planner -->
-      <div class="mb-8 max-w-2xl">
-        <app-smart-planner />
-      </div>
-
       <div class="flex items-center justify-between mb-8">
         <h1 class="text-2xl font-bold text-gray-800">Focus</h1>
         <button

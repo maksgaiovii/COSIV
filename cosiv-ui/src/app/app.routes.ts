@@ -47,6 +47,11 @@ export const routes: Routes = [
         path: 'plans',
         loadComponent: () =>
           import('./features/plans/plans.component').then(m => m.PlansComponent)
+      },
+      {
+        path: 'planner',
+        loadComponent: () =>
+          import('./features/smart-planner/smart-planner.component').then(m => m.SmartPlannerComponent)
       }
     ]
   }
