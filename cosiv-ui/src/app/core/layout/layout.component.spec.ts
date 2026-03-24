@@ -1,6 +1,14 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { LayoutComponent } from './layout.component';
+import { AuthService } from '../services/auth.service';
+
+const mockAuthService = {
+  logout: vi.fn(),
+  isAuthenticated: vi.fn().mockReturnValue(true),
+  getToken: vi.fn().mockReturnValue('fake-token')
+};
 
 describe('LayoutComponent', () => {
   let fixture: ComponentFixture<LayoutComponent>;
@@ -10,7 +18,10 @@ describe('LayoutComponent', () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [LayoutComponent],
-      providers: [provideRouter([])]
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: mockAuthService }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(LayoutComponent);
@@ -18,7 +29,7 @@ describe('LayoutComponent', () => {
     el = fixture.nativeElement;
   });
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => { vi.clearAllMocks(); TestBed.resetTestingModule(); });
 
   it('should create', () => expect(fixture.componentInstance).toBeTruthy());
 
@@ -40,5 +51,14 @@ describe('LayoutComponent', () => {
 
   it('should render router-outlet', () => {
     expect(el.querySelector('router-outlet')).toBeTruthy();
+  });
+
+  it('should render logout button outside nav', () => {
+    expect(el.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
+  });
+
+  it('clicking logout button calls authService.logout()', () => {
+    el.querySelector<HTMLButtonElement>('[data-testid="logout-btn"]')!.click();
+    expect(mockAuthService.logout).toHaveBeenCalledOnce();
   });
 });
