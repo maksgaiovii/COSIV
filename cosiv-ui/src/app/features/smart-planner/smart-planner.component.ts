@@ -136,7 +136,8 @@ const DOT: Record<ScheduleSourceType, string> = {
               <div class="flex items-center gap-4 px-5 py-4">
 
                 <!-- Checkbox -->
-                <input type="checkbox" [(ngModel)]="slots()[i].selected"
+                <input type="checkbox" [checked]="slot.selected"
+                       (change)="toggleSelected(i)"
                        class="w-4 h-4 rounded accent-indigo-600 flex-shrink-0 cursor-pointer" />
 
                 <!-- Dot -->
@@ -283,6 +284,12 @@ export class SmartPlannerComponent {
       },
       error: () => this.loading.set(false)
     });
+  }
+
+  toggleSelected(i: number) {
+    this._slots.update(list =>
+      list.map((s, idx) => idx === i ? { ...s, selected: !s.selected } : s)
+    );
   }
 
   startEdit(i: number) {
