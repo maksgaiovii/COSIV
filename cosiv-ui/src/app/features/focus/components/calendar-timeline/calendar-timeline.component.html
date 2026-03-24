@@ -1,14 +1,30 @@
 <div class="flex flex-col h-full">
 
-  <!-- Header -->
+  <!-- Header + view toggle -->
   <div class="flex items-center justify-between mb-3">
-    <h2 class="text-lg font-semibold text-gray-700">This Week</h2>
-    @if (selectedEvent()) {
+    <h2 class="text-lg font-semibold text-gray-700">
+      {{ view() === 'day' ? 'Today' : 'This Week' }}
+    </h2>
+    <div class="flex rounded-lg overflow-hidden border border-gray-200 text-xs font-medium">
       <button
-        (click)="closeEdit()"
-        class="text-xs text-gray-400 hover:text-gray-600 transition-colors"
-      >✕ Close panel</button>
-    }
+        data-testid="view-day-btn"
+        (click)="view.set('day')"
+        class="px-3 py-1.5 transition-colors"
+        [class.bg-blue-600]="view() === 'day'"
+        [class.text-white]="view() === 'day'"
+        [class.bg-white]="view() === 'week'"
+        [class.text-gray-500]="view() === 'week'"
+      >Day</button>
+      <button
+        data-testid="view-week-btn"
+        (click)="view.set('week')"
+        class="px-3 py-1.5 border-l border-gray-200 transition-colors"
+        [class.bg-blue-600]="view() === 'week'"
+        [class.text-white]="view() === 'week'"
+        [class.bg-white]="view() === 'day'"
+        [class.text-gray-500]="view() === 'day'"
+      >Week</button>
+    </div>
   </div>
 
   <!-- Agenda list -->
@@ -18,7 +34,7 @@
     @if (groupedEvents().length === 0) {
       <p data-testid="empty-state"
          class="flex items-center justify-center h-32 text-sm text-gray-400">
-        No events scheduled for this week.
+        No events scheduled{{ view() === 'day' ? ' for today' : ' for this week' }}.
       </p>
     }
 
@@ -28,9 +44,7 @@
       <div class="sticky top-0 z-10 bg-gray-50 border-b border-gray-100
                   px-4 py-2 flex items-baseline gap-2">
         <span class="text-sm font-semibold text-gray-700">{{ group.dateLabel }}</span>
-        <span class="text-xs text-gray-400">
-          {{ group.date | date:'d MMM' }}
-        </span>
+        <span class="text-xs text-gray-400">{{ group.date | date:'d MMM' }}</span>
       </div>
 
       <!-- Events for this day -->
@@ -42,17 +56,10 @@
                  border-l-4 border-l-blue-500 cursor-pointer select-none
                  hover:bg-blue-50 transition-colors"
           [class.bg-blue-50]="selectedEvent()?.id === event.id"
-          [class.ring-inset]="selectedEvent()?.id === event.id"
-          [class.ring-1]="selectedEvent()?.id === event.id"
-          [class.ring-blue-300]="selectedEvent()?.id === event.id"
         >
           <div class="w-20 flex-shrink-0 text-right">
-            <p class="text-xs font-medium text-blue-600 leading-tight">
-              {{ event.start | date:'HH:mm' }}
-            </p>
-            <p class="text-xs text-gray-400 leading-tight">
-              {{ event.end | date:'HH:mm' }}
-            </p>
+            <p class="text-xs font-medium text-blue-600 leading-tight">{{ event.start | date:'HH:mm' }}</p>
+            <p class="text-xs text-gray-400 leading-tight">{{ event.end | date:'HH:mm' }}</p>
           </div>
           <p class="text-sm font-medium text-gray-800 leading-tight pt-0.5 truncate">
             {{ event.summary }}
@@ -64,18 +71,34 @@
 
   </div>
 
-  <!-- Edit panel -->
-  @if (selectedEvent()) {
-    <div data-testid="edit-form"
-         class="mt-4 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between px-4 pt-4 pb-2 border-b border-gray-100">
-        <h3 class="text-sm font-semibold text-gray-700">Edit Event</h3>
-        <a [href]="selectedEvent()!.htmlLink" target="_blank" rel="noopener"
-           class="text-xs text-blue-500 hover:underline">Open in Google ↗</a>
+</div>
+
+<!-- ── Edit modal (rendered outside the column so it can cover the full viewport) ── -->
+@if (selectedEvent()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+    (click)="closeEdit()"
+  >
+    <div
+      data-testid="edit-form"
+      class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Modal header -->
+      <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gray-100">
+        <h3 class="text-sm font-semibold text-gray-800">Edit Event</h3>
+        <div class="flex items-center gap-3">
+          <a [href]="selectedEvent()!.htmlLink" target="_blank" rel="noopener"
+             class="text-xs text-blue-500 hover:underline">Open in Google ↗</a>
+          <button (click)="closeEdit()" class="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none">✕</button>
+        </div>
       </div>
-      <form [formGroup]="editForm" (ngSubmit)="save()" class="p-4 space-y-3">
+
+      <!-- Form -->
+      <form [formGroup]="editForm" (ngSubmit)="save()" class="px-5 py-4 space-y-3">
+
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Summary</label>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Title</label>
           <input
             data-testid="summary-input"
             formControlName="summary"
@@ -84,6 +107,30 @@
                    focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
         </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Start</label>
+            <input
+              data-testid="start-input"
+              formControlName="startTime"
+              type="datetime-local"
+              class="w-full rounded-lg border border-gray-300 px-2 py-2 text-xs
+                     focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">End</label>
+            <input
+              data-testid="end-input"
+              formControlName="endTime"
+              type="datetime-local"
+              class="w-full rounded-lg border border-gray-300 px-2 py-2 text-xs
+                     focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
           <textarea
@@ -93,27 +140,24 @@
                    focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
           ></textarea>
         </div>
-        <div class="flex gap-2">
+
+        <div class="flex gap-2 pt-1">
           <button
             data-testid="save-btn"
             type="submit"
             [disabled]="editForm.invalid || saving()"
             class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50
                    text-white text-sm font-semibold py-2 rounded-lg transition-colors"
-          >
-            {{ saving() ? 'Saving…' : 'Save' }}
-          </button>
+          >{{ saving() ? 'Saving…' : 'Save' }}</button>
           <button
             type="button"
             (click)="closeEdit()"
             class="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-500
                    hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
+          >Cancel</button>
         </div>
+
       </form>
     </div>
-  }
-
-</div>
+  </div>
+}

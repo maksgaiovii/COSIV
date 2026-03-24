@@ -55,9 +55,9 @@ function createYtMock(playlists: YouTubePlaylist[] = []) {
 function createCalMock() {
   const _events = signal<CalendarEvent[]>([]);
   return {
-    events: _events.asReadonly(),
-    getTodayEvents: vi.fn().mockReturnValue(of([])),
-    updateEvent: vi.fn().mockReturnValue(of(null))
+    events:          _events.asReadonly(),
+    getWeeklyEvents: vi.fn().mockReturnValue(of([])),
+    updateEvent:     vi.fn().mockReturnValue(of(null))
   };
 }
 

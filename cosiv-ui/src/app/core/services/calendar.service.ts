@@ -21,9 +21,8 @@ export class CalendarService {
     }).pipe(tap(events => this._events.set(events)));
   }
 
-  updateEvent(id: string, summary: string, description: string) {
-    const existing = this._events().find(e => e.id === id)!;
-    const body: UpdateEventRequest = { summary, description, start: existing.start, end: existing.end };
+  updateEvent(id: string, summary: string, description: string, start: string, end: string) {
+    const body: UpdateEventRequest = { summary, description, start, end };
     return this.http.put<CalendarEvent>(`${this.apiUrl}/${id}`, body).pipe(
       tap(updated => this._events.update(evs => evs.map(e => e.id === id ? updated : e)))
     );

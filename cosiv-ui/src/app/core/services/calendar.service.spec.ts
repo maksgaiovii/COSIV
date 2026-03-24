@@ -81,7 +81,7 @@ describe('CalendarService', () => {
       httpMock.expectOne(r => r.url === API_URL).flush([original, mockEvent('ev2')]);
 
       const updated = { ...original, summary: 'Updated', description: 'New desc' };
-      service.updateEvent('ev1', 'Updated', 'New desc').subscribe();
+      service.updateEvent('ev1', 'Updated', 'New desc', original.start, original.end).subscribe();
 
       const req = httpMock.expectOne(`${API_URL}/ev1`);
       expect(req.request.method).toBe('PUT');
