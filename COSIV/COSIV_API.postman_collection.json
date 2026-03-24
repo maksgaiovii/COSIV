@@ -860,6 +860,59 @@
           }
         }
       ]
+    },
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "Get Preferences",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/user/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "user", "preferences"]
+            }
+          }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"favoriteSports\": [\"Soccer\", \"Futsal\"],\n  \"favoriteTeams\": [\"Germany\", \"Cape Verde\"],\n  \"favoriteLeagues\": [\"UEFA Futsal Euro\", \"FIFA World Cup\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/user/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "user", "preferences"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sports",
+      "item": [
+        {
+          "name": "Get Personalized Upcoming Events",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sports/upcoming",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sports", "upcoming"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

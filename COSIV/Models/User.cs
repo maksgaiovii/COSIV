@@ -13,4 +13,8 @@ public class User
     public string Email { get; set; } = default!;
     public string Name { get; set; } = default!;
     public DateTime CreatedAt { get; set; }
+
+    public List<string> FavoriteSports  { get; set; } = ["Soccer", "Futsal"];
+    public List<string> FavoriteTeams   { get; set; } = ["Germany", "Cape Verde"];
+    public List<string> FavoriteLeagues { get; set; } = ["UEFA Futsal Euro", "FIFA World Cup"];
 }

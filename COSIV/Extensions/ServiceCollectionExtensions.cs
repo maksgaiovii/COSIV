@@ -43,6 +43,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGoogleCalendarService, GoogleCalendarService>();
         services.AddScoped<IAuthService, AuthService>();
 
+        // Sports Tracker
+        services.AddHttpClient<TheSportsDbProvider>();
+        services.AddScoped<ISportsDataProvider, TheSportsDbProvider>();
+        services.AddScoped<ISportsDataProvider, MockSportsProvider>();
+        services.AddScoped<ISportsAggregatorService, SportsAggregatorService>();
+
         return services;
     }
 
