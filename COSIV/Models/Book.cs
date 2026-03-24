@@ -10,6 +10,7 @@ public class Book
     [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = default!;
 
+    public string UserId { get; set; } = default!;
     public string Title { get; set; } = default!;
     public string Author { get; set; } = default!;
     public BookStatus Status { get; set; }

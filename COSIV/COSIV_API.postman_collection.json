@@ -290,6 +290,36 @@
       ]
     },
     {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Login URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login-url",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login-url"]
+            }
+          }
+        },
+        {
+          "name": "OAuth Callback (exchange code → JWT)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/callback?code=REPLACE_WITH_CODE",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "callback"],
+              "query": [{ "key": "code", "value": "REPLACE_WITH_CODE" }]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "YouTube",
       "item": [
         {

@@ -9,6 +9,7 @@ public class EnergyLog
     [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = default!;
 
+    public string UserId { get; set; } = default!;
     public int MentalEnergyLevel { get; set; }
     public int PhysicalEnergyLevel { get; set; }
     public string? Notes { get; set; }

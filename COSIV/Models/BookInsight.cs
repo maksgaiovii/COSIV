@@ -10,6 +10,8 @@ public class BookInsight
     [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = default!;
 
+    public string UserId { get; set; } = default!;
+
     [BsonRepresentation(BsonType.ObjectId)]
     public string BookId { get; set; } = default!;
 

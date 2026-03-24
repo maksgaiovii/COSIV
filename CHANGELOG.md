@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Multi-Tenant Auth (Phase 5):** Unified Google OAuth 2.0 → JWT login flow via `GET /api/v1/auth/login-url` and `GET /api/v1/auth/callback`. Scopes: `email profile youtube.readonly calendar`. Issues a signed HS256 JWT (7-day TTL) containing `userId` claim. User model stored in MongoDB.
+- `User` model (`Id`, `Email`, `Name`, `CreatedAt`) with generic repository backing.
+- `IAuthService` / `AuthService`: code exchange → Google profile fetch → find-or-create User → upsert `IntegrationTokens` with `UserId` → JWT generation.
+- `JwtSettings` (`Jwt:Key`, `Jwt:Issuer`, `Jwt:Audience`) bound via `IOptions<JwtSettings>`.
+- JWT Bearer authentication + Authorization middleware registered globally.
 - **Google Calendar Integration (Phase 4):** Full CRUD for Google Calendar events via `GET/POST /api/v1/calendar/events` and `PUT/DELETE /api/v1/calendar/events/{id}`.
 - `CalendarEventDto`, `CreateEventDto`, `UpdateEventDto` records.
 - `IGoogleCalendarService` / `GoogleCalendarService` backed by `Google.Apis.Calendar.v3`.

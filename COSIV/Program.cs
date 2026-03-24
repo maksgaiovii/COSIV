@@ -27,6 +27,7 @@ try
     builder.Services.AddOpenApi();
     builder.Services.AddControllers();
     builder.Services.AddMongoDbServices(builder.Configuration);
+    builder.Services.AddJwtAuthentication(builder.Configuration);
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("Angular", policy =>
@@ -49,6 +50,8 @@ try
     app.UseHttpsRedirection();
     app.UseSerilogRequestLogging();
     app.UseCors("Angular");
+    app.UseAuthentication();
+    app.UseAuthorization();
     app.MapControllers();
 
     app.MapGet("/api/health/db", async (IMongoDatabase db, CancellationToken ct) =>

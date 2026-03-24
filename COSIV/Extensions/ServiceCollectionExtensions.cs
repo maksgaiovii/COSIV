@@ -1,8 +1,11 @@
-﻿using COSIV.Models;
+using System.Text;
+using COSIV.Models;
 using COSIV.Repositories;
 using COSIV.Services;
 using COSIV.Settings;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 
 namespace COSIV.Extensions;
@@ -22,7 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped(sp =>
         {
             var settings = sp.GetRequiredService<IOptions<MongoDbSettings>>().Value;
-            var client = sp.GetRequiredService<IMongoClient>();
+            var client   = sp.GetRequiredService<IMongoClient>();
             return client.GetDatabase(settings.DatabaseName);
         });
 
@@ -37,6 +40,34 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IYouTubeService, YouTubeService>();
         services.AddScoped<IGoogleCalendarService, GoogleCalendarService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
+
+        var jwtSection = configuration.GetSection("Jwt");
+        var key        = Encoding.UTF8.GetBytes(jwtSection["Key"]!);
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer           = true,
+                    ValidateAudience         = true,
+                    ValidateLifetime         = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer              = jwtSection["Issuer"],
+                    ValidAudience            = jwtSection["Audience"],
+                    IssuerSigningKey         = new SymmetricSecurityKey(key)
+                };
+            });
+
+        services.AddAuthorization();
 
         return services;
     }
