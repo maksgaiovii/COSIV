@@ -43,9 +43,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGoogleCalendarService, GoogleCalendarService>();
         services.AddScoped<IAuthService, AuthService>();
 
-        // Sports Tracker — TheOddsApiProvider registered via AddHttpClient (transient, named HttpClient)
+        // Sports Tracker
         services.AddMemoryCache();
         services.AddHttpClient<TheOddsApiProvider>();
+        services.AddTransient<ISportsDataProvider, TheOddsApiProvider>();
         services.AddScoped<ISportsAggregatorService, SportsAggregatorService>();
 
         return services;
