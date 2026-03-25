@@ -25,3 +25,5 @@ secrets.json
 # Logs
 *.log
 logs/
+
+.env
