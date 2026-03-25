@@ -80,6 +80,59 @@ public class TheSportsDbProvider(HttpClient httpClient, ILogger<TheSportsDbProvi
         return d;
     }
 
+    // ── Metadata endpoints ────────────────────────────────────────────────────
+
+    public async Task<List<string>> GetAllSportsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var json = await httpClient.GetStringAsync($"{BaseUrl}/all_sports.php", ct);
+            var root = JsonSerializer.Deserialize<AllSportsResponse>(json, JsonOpts);
+            return root?.Sports?.Select(s => s.StrSport).Where(s => !string.IsNullOrEmpty(s)).Select(s => s!).ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[TheSportsDb] GetAllSportsAsync failed.");
+            return [];
+        }
+    }
+
+    public async Task<List<string>> GetLeaguesBySportAsync(string sport, CancellationToken ct = default)
+    {
+        try
+        {
+            // Free tier requires fetching all leagues and filtering in-memory
+            var json = await httpClient.GetStringAsync($"{BaseUrl}/all_leagues.php", ct);
+            var root = JsonSerializer.Deserialize<AllLeaguesResponse>(json, JsonOpts);
+            return root?.Leagues?
+                .Where(l => string.Equals(l.StrSport, sport, StringComparison.OrdinalIgnoreCase)
+                         && !string.IsNullOrEmpty(l.StrLeague))
+                .Select(l => l.StrLeague!)
+                .ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[TheSportsDb] GetLeaguesBySportAsync failed for sport={Sport}.", sport);
+            return [];
+        }
+    }
+
+    public async Task<List<string>> GetTeamsByLeagueAsync(string league, CancellationToken ct = default)
+    {
+        try
+        {
+            var url  = $"{BaseUrl}/search_all_teams.php?l={Uri.EscapeDataString(league)}";
+            var json = await httpClient.GetStringAsync(url, ct);
+            var root = JsonSerializer.Deserialize<SearchTeamsResponse>(json, JsonOpts);
+            return root?.Teams?.Select(t => t.StrTeam).Where(t => !string.IsNullOrEmpty(t)).Select(t => t!).ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[TheSportsDb] GetTeamsByLeagueAsync failed for league={League}.", league);
+            return [];
+        }
+    }
+
     private static string MapStatus(string? raw) => raw?.ToLowerInvariant() switch
     {
         "match finished" or "ft" or "aet" or "pen" or "finished" => "Finished",
@@ -92,6 +145,37 @@ public class TheSportsDbProvider(HttpClient httpClient, ILogger<TheSportsDbProvi
     {
         [JsonPropertyName("events")]
         public List<TheSportsDbEvent>? Events { get; set; }
+    }
+
+    private sealed class AllSportsResponse
+    {
+        [JsonPropertyName("sports")]
+        public List<SportEntry>? Sports { get; set; }
+    }
+    private sealed class SportEntry
+    {
+        [JsonPropertyName("strSport")] public string? StrSport { get; set; }
+    }
+
+    private sealed class AllLeaguesResponse
+    {
+        [JsonPropertyName("leagues")]
+        public List<LeagueEntry>? Leagues { get; set; }
+    }
+    private sealed class LeagueEntry
+    {
+        [JsonPropertyName("strLeague")] public string? StrLeague { get; set; }
+        [JsonPropertyName("strSport")]  public string? StrSport  { get; set; }
+    }
+
+    private sealed class SearchTeamsResponse
+    {
+        [JsonPropertyName("teams")]
+        public List<TeamEntry>? Teams { get; set; }
+    }
+    private sealed class TeamEntry
+    {
+        [JsonPropertyName("strTeam")] public string? StrTeam { get; set; }
     }
 
     private sealed class TheSportsDbEvent
