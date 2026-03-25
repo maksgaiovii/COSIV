@@ -3,6 +3,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SportsService } from '../../core/services/sports.service';
 import { CalendarService } from '../../core/services/calendar.service';
+import { YouTubeService } from '../../core/services/youtube.service';
 import { SportsEvent, UserSportsPreferences } from '../../core/models/sports.model';
 
 @Component({
@@ -14,6 +15,7 @@ import { SportsEvent, UserSportsPreferences } from '../../core/models/sports.mod
 export class SportsComponent implements OnInit {
   readonly svc      = inject(SportsService);
   readonly calSvc   = inject(CalendarService);
+  readonly ytSvc    = inject(YouTubeService);
 
   // ── Metadata dropdowns ────────────────────────────────────────────────────
   readonly availableSports  = signal<string[]>([]);
@@ -37,10 +39,9 @@ export class SportsComponent implements OnInit {
   readonly saveSuccess = signal(false);
 
   // ── Calendar add-to state ─────────────────────────────────────────────────
-  // Set of event IDs currently being added to Google Calendar
-  readonly addingIds = signal<Set<string>>(new Set());
-  // Set of event IDs successfully added (shows checkmark)
-  readonly addedIds  = signal<Set<string>>(new Set());
+  readonly addingIds           = signal<Set<string>>(new Set());
+  readonly addedIds            = signal<Set<string>>(new Set());
+  readonly calendarNotConnected = signal(false);
 
   // ── Event bucketing ───────────────────────────────────────────────────────
   readonly personalizedEvents = computed(() =>
@@ -155,14 +156,21 @@ export class SportsComponent implements OnInit {
         this.addingIds.update(s => { const n = new Set(s); n.delete(event.id); return n; });
         this.addedIds .update(s => new Set(s).add(event.id));
       },
-      error: () => {
+      error: (err) => {
         this.addingIds.update(s => { const n = new Set(s); n.delete(event.id); return n; });
+        if (err.status === 401 || err.status === 403 || err.status === 404) {
+          this.calendarNotConnected.set(true);
+        }
       }
     });
   }
 
   isAdding(id: string) { return this.addingIds().has(id); }
   isAdded (id: string) { return this.addedIds ().has(id); }
+
+  connectGoogleCalendar() {
+    this.ytSvc.getAuthUrl().subscribe(({ url }) => { window.location.href = url; });
+  }
 
   // ── Event card helpers ────────────────────────────────────────────────────
   statusClass(status: string) {
