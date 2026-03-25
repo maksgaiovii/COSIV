@@ -200,19 +200,26 @@
     </div>
   }
 
-  <!-- Empty state -->
-  @if (!svc.loading() && svc.upcomingEvents().length === 0) {
-    <div class="flex flex-col items-center justify-center py-20 text-gray-400 gap-3">
-      <span class="text-5xl">⚽</span>
-      <p class="text-sm">No upcoming fixtures found for your preferences.</p>
-      <p class="text-xs">Try adding more teams or leagues above.</p>
-    </div>
+  <!-- Scenario A: Personalized matches -->
+  @if (!svc.loading() && personalizedEvents().length > 0) {
+    <ng-container *ngTemplateOutlet="eventsGrid; context: { $implicit: personalizedEvents() }"></ng-container>
   }
 
-  <!-- Events grid -->
-  @if (!svc.loading() && svc.upcomingEvents().length > 0) {
+  <!-- Scenario B: Only fallback matches -->
+  @if (onlyFallback()) {
+    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-4 rounded-r-lg flex items-start gap-3">
+      <span class="text-blue-500 text-lg leading-none mt-0.5">ℹ️</span>
+      <p class="text-sm text-blue-700 font-medium">
+        No matches found for your exact preferences today. Here are the most popular events happening right now.
+      </p>
+    </div>
+    <ng-container *ngTemplateOutlet="eventsGrid; context: { $implicit: fallbackEvents() }"></ng-container>
+  }
+
+  <!-- Events grid template -->
+  <ng-template #eventsGrid let-events>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      @for (event of svc.upcomingEvents(); track event.id) {
+      @for (event of events; track event.id) {
         <div data-testid="event-card"
              class="bg-white rounded-2xl border border-gray-100 shadow-sm
                     hover:shadow-md transition-shadow flex flex-col">
@@ -249,6 +256,6 @@
         </div>
       }
     </div>
-  }
+  </ng-template>
 
 </div>

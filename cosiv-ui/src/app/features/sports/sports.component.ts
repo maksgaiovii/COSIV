@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SportsService } from '../../core/services/sports.service';
 import { UserSportsPreferences } from '../../core/models/sports.model';
@@ -7,7 +7,7 @@ import { UserSportsPreferences } from '../../core/models/sports.model';
 @Component({
   selector: 'app-sports',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet],
   templateUrl: './sports.component.html'
 })
 export class SportsComponent implements OnInit {
@@ -33,6 +33,16 @@ export class SportsComponent implements OnInit {
   readonly draftTeams   = signal<string[]>([]);
 
   readonly saveSuccess = signal(false);
+
+  // ── Event bucketing ───────────────────────────────────────────────────────
+  readonly personalizedEvents = computed(() =>
+    this.svc.upcomingEvents().filter(e => !e.isPopularFallback));
+  readonly fallbackEvents = computed(() =>
+    this.svc.upcomingEvents().filter(e => e.isPopularFallback));
+  readonly onlyFallback = computed(() =>
+    !this.svc.loading() &&
+    this.personalizedEvents().length === 0 &&
+    this.fallbackEvents().length > 0);
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit() {

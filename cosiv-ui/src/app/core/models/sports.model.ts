@@ -6,6 +6,7 @@ export interface SportsEvent {
   awayTeam: string;
   matchDate: string;
   status: 'Live' | 'Upcoming' | 'Finished';
+  isPopularFallback?: boolean;
 }
 
 export interface UserSportsPreferences {
