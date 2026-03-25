@@ -40,17 +40,32 @@ public class SportsAggregatorService(
 
         logger.LogInformation("[Sports] Total raw events fetched: {Count}", allEvents.Count);
 
-        // 3. Filter: keep events where home or away team OR league matches preferences
-        //    Fall back to all fetched events if no prefs are configured
+        // 3. Filter: keep events where home or away team OR league matches preferences.
+        //    If nothing matches (preferences too specific / no data for those teams today),
+        //    fall back to returning all fetched events so the UI is never empty.
         bool hasPrefs = favTeams.Count > 0 || favLeagues.Count > 0;
 
-        var filtered = hasPrefs
-            ? allEvents.Where(e =>
+        List<SportsEventDto> filtered;
+        if (hasPrefs)
+        {
+            filtered = allEvents.Where(e =>
                 favTeams.Contains(e.HomeTeam.ToLowerInvariant()) ||
                 favTeams.Contains(e.AwayTeam.ToLowerInvariant()) ||
                 favLeagues.Contains(e.League.ToLowerInvariant()))
-              .ToList()
-            : allEvents;
+                .ToList();
+
+            if (filtered.Count == 0)
+            {
+                logger.LogInformation(
+                    "[Sports] No events matched preferences — returning all {Count} fetched events as fallback.",
+                    allEvents.Count);
+                filtered = allEvents;
+            }
+        }
+        else
+        {
+            filtered = allEvents;
+        }
 
         // 4. Sort: Live first, then Upcoming by date, Finished last
         return filtered
