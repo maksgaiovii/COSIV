@@ -13,15 +13,24 @@ import { UserSportsPreferences } from '../../core/models/sports.model';
 export class SportsComponent implements OnInit {
   readonly svc = inject(SportsService);
 
-  // Local editable copies of preference arrays
+  // ── Saved preference chip arrays (editable drafts) ────────────────────────
   readonly draftSports  = signal<string[]>([]);
   readonly draftTeams   = signal<string[]>([]);
   readonly draftLeagues = signal<string[]>([]);
 
-  // Input bindings
-  newSport  = '';
-  newTeam   = '';
-  newLeague = '';
+  // ── Dropdown options (populated by metadata calls) ────────────────────────
+  readonly availableSports  = signal<string[]>([]);
+  readonly availableLeagues = signal<string[]>([]);
+  readonly availableTeams   = signal<string[]>([]);
+
+  // ── Currently selected dropdown values ───────────────────────────────────
+  selectedSport  = '';
+  selectedLeague = '';
+  selectedTeam   = '';
+
+  // ── Loading states for dropdowns ─────────────────────────────────────────
+  readonly loadingLeagues = signal(false);
+  readonly loadingTeams   = signal(false);
 
   readonly saveSuccess = signal(false);
 
@@ -31,26 +40,56 @@ export class SportsComponent implements OnInit {
       this.draftTeams  .set([...p.favoriteTeams]);
       this.draftLeagues.set([...p.favoriteLeagues]);
     });
+    this.svc.getAllSports().subscribe(sports => this.availableSports.set(sports));
     this.svc.getUpcomingEvents().subscribe();
   }
 
-  // ── Chip management ────────────────────────────────────────────────────────
-  addItem(sig: WritableSignal<string[]>, value: string, reset: () => void) {
-    const trimmed = value.trim();
-    if (!trimmed || sig().includes(trimmed)) return;
-    sig.update(arr => [...arr, trimmed]);
-    reset();
+  // ── Cascading selection handlers ──────────────────────────────────────────
+  onSportSelected(sport: string) {
+    this.selectedLeague = '';
+    this.selectedTeam   = '';
+    this.availableLeagues.set([]);
+    this.availableTeams.set([]);
+    if (!sport) return;
+    this.loadingLeagues.set(true);
+    this.svc.getLeaguesBySport(sport).subscribe({
+      next:  l  => { this.availableLeagues.set(l); this.loadingLeagues.set(false); },
+      error: () => this.loadingLeagues.set(false)
+    });
+  }
+
+  onLeagueSelected(league: string) {
+    this.selectedTeam = '';
+    this.availableTeams.set([]);
+    if (!league) return;
+    this.loadingTeams.set(true);
+    this.svc.getTeamsByLeague(league).subscribe({
+      next:  t  => { this.availableTeams.set(t); this.loadingTeams.set(false); },
+      error: () => this.loadingTeams.set(false)
+    });
+  }
+
+  // ── Add selected values to draft arrays ───────────────────────────────────
+  addSport() {
+    this.addUnique(this.draftSports, this.selectedSport);
+    this.selectedSport = '';
+  }
+
+  addLeague() {
+    this.addUnique(this.draftLeagues, this.selectedLeague);
+    this.selectedLeague = '';
+  }
+
+  addTeam() {
+    this.addUnique(this.draftTeams, this.selectedTeam);
+    this.selectedTeam = '';
   }
 
   removeItem(sig: WritableSignal<string[]>, index: number) {
     sig.update(arr => arr.filter((_: string, i: number) => i !== index));
   }
 
-  addSport()  { this.addItem(this.draftSports,  this.newSport,  () => this.newSport  = ''); }
-  addTeam()   { this.addItem(this.draftTeams,   this.newTeam,   () => this.newTeam   = ''); }
-  addLeague() { this.addItem(this.draftLeagues, this.newLeague, () => this.newLeague = ''); }
-
-  // ── Save ───────────────────────────────────────────────────────────────────
+  // ── Save ──────────────────────────────────────────────────────────────────
   savePreferences() {
     const prefs: UserSportsPreferences = {
       favoriteSports:  this.draftSports(),
@@ -64,7 +103,13 @@ export class SportsComponent implements OnInit {
     });
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  private addUnique(sig: WritableSignal<string[]>, value: string) {
+    const v = value.trim();
+    if (!v || sig().includes(v)) return;
+    sig.update(arr => [...arr, v]);
+  }
+
   statusClass(status: string) {
     return status === 'Live'
       ? 'bg-green-100 text-green-700 ring-1 ring-green-300'
@@ -74,7 +119,7 @@ export class SportsComponent implements OnInit {
   }
 
   statusDot(status: string) {
-    return status === 'Live' ? 'bg-green-500 animate-pulse' :
-           status === 'Finished' ? 'bg-gray-400' : 'bg-blue-400';
+    return status === 'Live'     ? 'bg-green-500 animate-pulse' :
+           status === 'Finished' ? 'bg-gray-400'                : 'bg-blue-400';
   }
 }

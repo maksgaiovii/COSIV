@@ -41,4 +41,20 @@ export class SportsService {
             error: () => this._loading.set(false) })
     );
   }
+
+  getAllSports() {
+    return this.http.get<string[]>(`${this.base}/sports/metadata/sports`);
+  }
+
+  getLeaguesBySport(sport: string) {
+    return this.http.get<string[]>(`${this.base}/sports/metadata/leagues`, {
+      params: { sport }
+    });
+  }
+
+  getTeamsByLeague(league: string) {
+    return this.http.get<string[]>(`${this.base}/sports/metadata/teams`, {
+      params: { league }
+    });
+  }
 }
