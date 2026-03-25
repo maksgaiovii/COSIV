@@ -4,8 +4,13 @@ namespace COSIV.Services;
 
 public interface ISportsDataProvider
 {
-    Task<List<SportsEventDto>> FetchUpcomingEventsAsync(string sport, DateTime from, DateTime to, CancellationToken ct = default);
     Task<List<string>> GetAllSportsAsync(CancellationToken ct = default);
-    Task<List<string>> GetLeaguesBySportAsync(string sport, CancellationToken ct = default);
-    Task<List<string>> GetTeamsByLeagueAsync(string league, CancellationToken ct = default);
+    Task<List<string>> GetLeaguesBySportAsync(string sportGroup, CancellationToken ct = default);
+    Task<List<string>> GetTeamsByLeagueAsync(string leagueTitle, CancellationToken ct = default);
+
+    /// <summary>Fetch upcoming events for a specific league (matched by sport_title).</summary>
+    Task<List<SportsEventDto>> FetchEventsByLeagueTitleAsync(string leagueTitle, DateTime from, DateTime to, CancellationToken ct = default);
+
+    /// <summary>Fetch upcoming events for ALL leagues within a sport group.</summary>
+    Task<List<SportsEventDto>> FetchEventsBySportGroupAsync(string sportGroup, DateTime from, DateTime to, CancellationToken ct = default);
 }

@@ -11,19 +11,16 @@ public class TheOddsApiProvider(
     IMemoryCache cache,
     ILogger<TheOddsApiProvider> logger) : ISportsDataProvider
 {
-    private static readonly JsonSerializerOptions JsonOpts = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
-    private const string BaseUrl       = "https://api.the-odds-api.com";
-    private const string CacheSports   = "odds:sports";
-    private const string CacheEventsPrefix = "odds:events:";
+    private const string BaseUrl          = "https://api.the-odds-api.com";
+    private const string CacheSports      = "odds:sports";
+    private const string CacheEventsKey   = "odds:events:";
 
     private string ApiKey => configuration["SportsApis:TheOddsApiKey"]
         ?? throw new InvalidOperationException("SportsApis:TheOddsApiKey is not configured.");
 
-    // ── Internal response models ──────────────────────────────────────────────
+    // ── Response models ───────────────────────────────────────────────────────
 
     internal record OddsApiSport(
         [property: JsonPropertyName("key")]    string Key,
@@ -39,7 +36,7 @@ public class TheOddsApiProvider(
         [property: JsonPropertyName("home_team")]    string   HomeTeam,
         [property: JsonPropertyName("away_team")]    string   AwayTeam);
 
-    // ── ISportsDataProvider ───────────────────────────────────────────────────
+    // ── ISportsDataProvider — metadata ────────────────────────────────────────
 
     public async Task<List<string>> GetAllSportsAsync(CancellationToken ct = default)
     {
@@ -47,20 +44,20 @@ public class TheOddsApiProvider(
         return sports.Select(s => s.Group).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(g => g).ToList();
     }
 
-    public async Task<List<string>> GetLeaguesBySportAsync(string sport, CancellationToken ct = default)
+    public async Task<List<string>> GetLeaguesBySportAsync(string sportGroup, CancellationToken ct = default)
     {
         var sports = await GetCachedSportsAsync(ct);
         return sports
-            .Where(s => string.Equals(s.Group, sport, StringComparison.OrdinalIgnoreCase))
+            .Where(s => string.Equals(s.Group, sportGroup, StringComparison.OrdinalIgnoreCase))
             .Select(s => s.Title)
             .OrderBy(t => t)
             .ToList();
     }
 
-    public async Task<List<string>> GetTeamsByLeagueAsync(string league, CancellationToken ct = default)
+    public async Task<List<string>> GetTeamsByLeagueAsync(string leagueTitle, CancellationToken ct = default)
     {
         var sports = await GetCachedSportsAsync(ct);
-        var sport  = sports.FirstOrDefault(s => string.Equals(s.Title, league, StringComparison.OrdinalIgnoreCase));
+        var sport  = sports.FirstOrDefault(s => string.Equals(s.Title, leagueTitle, StringComparison.OrdinalIgnoreCase));
         if (sport is null) return [];
 
         var events = await GetCachedEventsAsync(sport.Key, ct);
@@ -71,39 +68,61 @@ public class TheOddsApiProvider(
             .ToList();
     }
 
-    public async Task<List<SportsEventDto>> FetchUpcomingEventsAsync(
-        string sport, DateTime from, DateTime to, CancellationToken ct = default)
+    // ── ISportsDataProvider — events ──────────────────────────────────────────
+
+    public async Task<List<SportsEventDto>> FetchEventsByLeagueTitleAsync(
+        string leagueTitle, DateTime from, DateTime to, CancellationToken ct = default)
     {
-        // `sport` here is a sport title (e.g. "English Premier League")
         var sports    = await GetCachedSportsAsync(ct);
-        var sportMeta = sports.FirstOrDefault(s => string.Equals(s.Title, sport, StringComparison.OrdinalIgnoreCase));
+        var sportMeta = sports.FirstOrDefault(s => string.Equals(s.Title, leagueTitle, StringComparison.OrdinalIgnoreCase));
         if (sportMeta is null)
         {
-            logger.LogWarning("[OddsApi] No sport key found for title '{Sport}'.", sport);
+            logger.LogWarning("[OddsApi] No sport key for league '{League}'.", leagueTitle);
             return [];
         }
 
-        var events = await GetCachedEventsAsync(sportMeta.Key, ct);
-        return events
+        return (await GetCachedEventsAsync(sportMeta.Key, ct))
             .Where(e => e.CommenceTime >= from && e.CommenceTime <= to)
             .Select(e => MapToDto(e, sportMeta.Group))
             .ToList();
     }
 
-    // ── Internal cache helpers ────────────────────────────────────────────────
+    public async Task<List<SportsEventDto>> FetchEventsBySportGroupAsync(
+        string sportGroup, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var sports      = await GetCachedSportsAsync(ct);
+        var keysInGroup = sports
+            .Where(s => string.Equals(s.Group, sportGroup, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (keysInGroup.Count == 0)
+        {
+            logger.LogWarning("[OddsApi] No sport keys for group '{Group}'.", sportGroup);
+            return [];
+        }
+
+        var fetchTasks = keysInGroup.Select(s => GetCachedEventsAsync(s.Key, ct));
+        var allRaw     = await Task.WhenAll(fetchTasks);
+
+        return allRaw
+            .SelectMany((events, i) => events
+                .Where(e => e.CommenceTime >= from && e.CommenceTime <= to)
+                .Select(e => MapToDto(e, keysInGroup[i].Group)))
+            .ToList();
+    }
+
+    // ── Cache helpers ─────────────────────────────────────────────────────────
 
     internal async Task<List<OddsApiSport>> GetCachedSportsAsync(CancellationToken ct)
     {
-        if (cache.TryGetValue(CacheSports, out List<OddsApiSport>? cached))
-            return cached!;
+        if (cache.TryGetValue(CacheSports, out List<OddsApiSport>? hit)) return hit!;
 
-        logger.LogInformation("[OddsApi] Fetching sports list from API.");
-        var url      = $"{BaseUrl}/v4/sports/?apiKey={ApiKey}";
-        var response = await http.GetAsync(url, ct);
+        logger.LogInformation("[OddsApi] Fetching sports list.");
+        var response = await http.GetAsync($"{BaseUrl}/v4/sports/?apiKey={ApiKey}", ct);
         response.EnsureSuccessStatusCode();
 
-        var body   = await response.Content.ReadAsStringAsync(ct);
-        var sports = JsonSerializer.Deserialize<List<OddsApiSport>>(body, JsonOpts) ?? [];
+        var sports = JsonSerializer.Deserialize<List<OddsApiSport>>(
+            await response.Content.ReadAsStringAsync(ct), JsonOpts) ?? [];
         var active = sports.Where(s => s.Active).ToList();
 
         cache.Set(CacheSports, active, TimeSpan.FromHours(24));
@@ -113,24 +132,21 @@ public class TheOddsApiProvider(
 
     private async Task<List<OddsApiEvent>> GetCachedEventsAsync(string sportKey, CancellationToken ct)
     {
-        var cacheKey = $"{CacheEventsPrefix}{sportKey}";
-        if (cache.TryGetValue(cacheKey, out List<OddsApiEvent>? cached))
-            return cached!;
+        var key = $"{CacheEventsKey}{sportKey}";
+        if (cache.TryGetValue(key, out List<OddsApiEvent>? hit)) return hit!;
 
-        logger.LogInformation("[OddsApi] Fetching events for sport key '{Key}'.", sportKey);
-        var url      = $"{BaseUrl}/v4/sports/{sportKey}/events?apiKey={ApiKey}";
-        var response = await http.GetAsync(url, ct);
-
+        logger.LogInformation("[OddsApi] Fetching events for '{Key}'.", sportKey);
+        var response = await http.GetAsync($"{BaseUrl}/v4/sports/{sportKey}/events?apiKey={ApiKey}", ct);
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("[OddsApi] Non-200 for {Key}: {Status}", sportKey, response.StatusCode);
+            logger.LogWarning("[OddsApi] {Status} for '{Key}'.", response.StatusCode, sportKey);
             return [];
         }
 
-        var body   = await response.Content.ReadAsStringAsync(ct);
-        var events = JsonSerializer.Deserialize<List<OddsApiEvent>>(body, JsonOpts) ?? [];
+        var events = JsonSerializer.Deserialize<List<OddsApiEvent>>(
+            await response.Content.ReadAsStringAsync(ct), JsonOpts) ?? [];
 
-        cache.Set(cacheKey, events, TimeSpan.FromHours(12));
+        cache.Set(key, events, TimeSpan.FromHours(12));
         logger.LogInformation("[OddsApi] Cached {Count} events for '{Key}' for 12 h.", events.Count, sportKey);
         return events;
     }
@@ -143,7 +159,6 @@ public class TheOddsApiProvider(
         var status = e.CommenceTime <= now && e.CommenceTime > now.AddHours(-3) ? "Live"
                    : e.CommenceTime < now                                        ? "Finished"
                    : "Upcoming";
-
         return new SportsEventDto(e.Id, group, e.SportTitle, e.HomeTeam, e.AwayTeam, e.CommenceTime, status);
     }
 }

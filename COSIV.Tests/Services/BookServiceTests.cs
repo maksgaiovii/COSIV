@@ -2,16 +2,19 @@ using COSIV.DTOs;
 using COSIV.Models;
 using COSIV.Repositories;
 using COSIV.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace COSIV.Tests.Services;
 
 public class BookServiceTests
 {
-    private readonly Mock<IMongoRepository<Book>> _mockRepo = new();
-    private readonly BookService _sut;
+    private readonly Mock<IMongoRepository<Book>> _mockRepo      = new();
+    private readonly Mock<IGroqApiClient>         _mockGroq      = new();
+    private readonly BookService                  _sut;
 
-    public BookServiceTests() => _sut = new(_mockRepo.Object);
+    public BookServiceTests() =>
+        _sut = new(_mockRepo.Object, _mockGroq.Object, NullLogger<BookService>.Instance);
 
     private static Book MakeBook(string id = "book1") =>
         new() { Id = id, Title = "Clean Code", Author = "Robert Martin", Status = BookStatus.WantToRead, RequiredEnergyLevel = 6, CurrentChapter = "Chapter 1" };
@@ -53,9 +56,11 @@ public class BookServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_CreatesEntityAndReturnsDto()
+    public async Task CreateAsync_UsesAiComplexity_AndReturnsDto()
     {
-        var dto = new CreateBookDto("Domain-Driven Design", "Evans", BookStatus.Reading, 8);
+        var dto = new CreateBookDto("Domain-Driven Design", "Evans", BookStatus.Reading);
+        _mockGroq.Setup(g => g.EstimateBookComplexityAsync("Domain-Driven Design", "Evans", default))
+                 .ReturnsAsync(8);
         _mockRepo.Setup(r => r.CreateAsync(It.IsAny<Book>(), default)).Returns(Task.CompletedTask);
 
         var result = await _sut.CreateAsync(dto);
@@ -72,7 +77,7 @@ public class BookServiceTests
     public async Task UpdateAsync_ReturnsTrue_AndUpdates_WhenFound()
     {
         var existing = MakeBook();
-        var dto = new UpdateBookDto("Clean Code 2nd Ed", "Robert Martin", BookStatus.Finished, 5, "Chapter 12");
+        var dto      = new UpdateBookDto("Clean Code 2nd Ed", "Robert Martin", BookStatus.Finished, 5, "Chapter 12");
         _mockRepo.Setup(r => r.GetByIdAsync("book1", default)).ReturnsAsync(existing);
         _mockRepo.Setup(r => r.UpdateAsync("book1", existing, default)).Returns(Task.CompletedTask);
 

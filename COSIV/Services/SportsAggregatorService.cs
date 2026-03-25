@@ -5,7 +5,7 @@ using COSIV.Repositories;
 namespace COSIV.Services;
 
 public class SportsAggregatorService(
-    TheOddsApiProvider provider,
+    ISportsDataProvider provider,
     IMongoRepository<User> userRepo,
     ILogger<SportsAggregatorService> logger) : ISportsAggregatorService
 {
@@ -28,62 +28,97 @@ public class SportsAggregatorService(
             return [];
         }
 
-        // FavoriteLeagues are sport titles (e.g. "English Premier League").
-        // FavoriteSports are group names (e.g. "Soccer") — we expand them to all sport titles in that group.
-        // Union both sets to determine which sport titles to fetch.
-        var allSportMetas = await provider.GetCachedSportsAsync(ct);
+        return await GetFilteredEventsAsync(user, ct);
+    }
 
-        var sportTitlesFromGroups = allSportMetas
-            .Where(s => user.FavoriteSports.Any(g => string.Equals(g, s.Group, StringComparison.OrdinalIgnoreCase)))
-            .Select(s => s.Title)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    // Internal for unit-test access
+    internal async Task<List<SportsEventDto>> GetFilteredEventsAsync(User user, CancellationToken ct)
+    {
+        var favTeams   = user.FavoriteTeams  .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var favLeagues = user.FavoriteLeagues.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var favSports  = user.FavoriteSports .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var sportTitlesToFetch = sportTitlesFromGroups
-            .Union(user.FavoriteLeagues, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (sportTitlesToFetch.Count == 0)
+        if (favLeagues.Count == 0 && favSports.Count == 0)
         {
-            // Nothing configured — fetch all active sports (up to a cap to preserve API budget)
-            sportTitlesToFetch = allSportMetas.Select(s => s.Title).Take(10).ToList();
+            logger.LogInformation("[Sports] No sports/leagues configured for user — returning empty.");
+            return [];
         }
-
-        logger.LogInformation(
-            "[Sports] user={UserId} fetching {Count} sport titles: [{Titles}]",
-            userId, sportTitlesToFetch.Count, string.Join(", ", sportTitlesToFetch));
 
         var from = DateTime.UtcNow.Date;
         var to   = from.AddDays(14);
 
-        var fetchTasks = sportTitlesToFetch.Select(title =>
-            provider.FetchUpcomingEventsAsync(title, from, to, ct));
+        // Fetch in parallel: one task per FavoriteLeague + one per FavoriteSport group
+        var leagueTasks = favLeagues.Select(l => provider.FetchEventsByLeagueTitleAsync(l, from, to, ct));
+        var sportTasks  = favSports .Select(g => provider.FetchEventsBySportGroupAsync(g, from, to, ct));
 
-        var results   = await Task.WhenAll(fetchTasks);
-        var allEvents = results.SelectMany(e => e).ToList();
+        var allResults = await Task.WhenAll(leagueTasks.Concat(sportTasks));
+        var allEvents  = allResults.SelectMany(e => e).DistinctBy(e => e.Id).ToList();
 
-        logger.LogInformation("[Sports] Raw events fetched: {Count}", allEvents.Count);
+        logger.LogInformation("[Sports] Raw events: {Count}", allEvents.Count);
 
-        // Filter strictly by FavoriteTeams if any are configured.
-        // If no teams are set, return all events for the configured sports/leagues.
-        var favTeams = user.FavoriteTeams.Select(t => t.ToLowerInvariant()).ToHashSet();
+        if (allEvents.Count == 0) return [];
 
-        List<SportsEventDto> filtered;
-        if (favTeams.Count > 0)
+        // Pre-compute per-league and per-sport sets to drive the "unless" conditions
+        var teamsPerLeague = allEvents
+            .GroupBy(e => e.League, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.SelectMany(e => new[] { e.HomeTeam, e.AwayTeam })
+                       .ToHashSet(StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
+
+        var leaguesPerSport = allEvents
+            .GroupBy(e => e.Sport, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(e => e.League).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
+
+        var teamsPerSport = allEvents
+            .GroupBy(e => e.Sport, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.SelectMany(e => new[] { e.HomeTeam, e.AwayTeam })
+                       .ToHashSet(StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
+
+        var seen   = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<SportsEventDto>();
+
+        void Add(SportsEventDto e) { if (seen.Add(e.Id)) result.Add(e); }
+
+        // ── Rule 1: FavoriteTeam — highest specificity, always include ────────
+        foreach (var e in allEvents)
+            if (favTeams.Contains(e.HomeTeam) || favTeams.Contains(e.AwayTeam))
+                Add(e);
+
+        // ── Rule 2: FavoriteLeague — include all UNLESS a FavoriteTeam ────────
+        //    plays in this league (team matches already added by Rule 1)
+        foreach (var league in favLeagues)
         {
-            filtered = allEvents.Where(e =>
-                favTeams.Contains(e.HomeTeam.ToLowerInvariant()) ||
-                favTeams.Contains(e.AwayTeam.ToLowerInvariant()))
-                .ToList();
-
-            logger.LogInformation("[Sports] After team filter: {Count} events.", filtered.Count);
+            var teamsHere = teamsPerLeague.GetValueOrDefault(league, []);
+            if (!favTeams.Overlaps(teamsHere))
+                foreach (var e in allEvents.Where(e =>
+                    string.Equals(e.League, league, StringComparison.OrdinalIgnoreCase)))
+                    Add(e);
         }
-        else
+
+        // ── Rule 3: FavoriteSport — include all UNLESS a FavoriteLeague ───────
+        //    or FavoriteTeam is present within this sport
+        foreach (var sport in favSports)
         {
-            logger.LogInformation("[Sports] No team prefs; returning all {Count} events.", allEvents.Count);
-            filtered = allEvents;
+            var leaguesHere = leaguesPerSport.GetValueOrDefault(sport, []);
+            var teamsHere   = teamsPerSport  .GetValueOrDefault(sport, []);
+
+            if (!favLeagues.Overlaps(leaguesHere) && !favTeams.Overlaps(teamsHere))
+                foreach (var e in allEvents.Where(e =>
+                    string.Equals(e.Sport, sport, StringComparison.OrdinalIgnoreCase)))
+                    Add(e);
         }
 
-        return filtered
+        logger.LogInformation("[Sports] After hierarchical filter: {Count} events.", result.Count);
+
+        return result
             .OrderBy(e => e.Status switch { "Live" => 0, "Upcoming" => 1, _ => 2 })
             .ThenBy(e => e.MatchDate)
             .ToList();
