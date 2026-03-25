@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, WritableSignal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SportsService } from '../../core/services/sports.service';
@@ -13,41 +13,43 @@ import { UserSportsPreferences } from '../../core/models/sports.model';
 export class SportsComponent implements OnInit {
   readonly svc = inject(SportsService);
 
-  // ── Saved preference chip arrays (editable drafts) ────────────────────────
-  readonly draftSports  = signal<string[]>([]);
-  readonly draftTeams   = signal<string[]>([]);
-  readonly draftLeagues = signal<string[]>([]);
-
-  // ── Dropdown options (populated by metadata calls) ────────────────────────
+  // ── Metadata dropdowns ────────────────────────────────────────────────────
   readonly availableSports  = signal<string[]>([]);
   readonly availableLeagues = signal<string[]>([]);
   readonly availableTeams   = signal<string[]>([]);
 
   // ── Currently selected dropdown values ───────────────────────────────────
-  selectedSport  = '';
-  selectedLeague = '';
-  selectedTeam   = '';
+  readonly selectedSport  = signal('');
+  readonly selectedLeague = signal('');
+  readonly selectedTeam   = signal('');
 
-  // ── Loading states for dropdowns ─────────────────────────────────────────
+  // ── Loading states ────────────────────────────────────────────────────────
   readonly loadingLeagues = signal(false);
   readonly loadingTeams   = signal(false);
 
+  // ── Local (unsaved) preference drafts ────────────────────────────────────
+  readonly draftSports  = signal<string[]>([]);
+  readonly draftLeagues = signal<string[]>([]);
+  readonly draftTeams   = signal<string[]>([]);
+
   readonly saveSuccess = signal(false);
 
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit() {
     this.svc.getPreferences().subscribe(p => {
       this.draftSports .set([...p.favoriteSports]);
-      this.draftTeams  .set([...p.favoriteTeams]);
       this.draftLeagues.set([...p.favoriteLeagues]);
+      this.draftTeams  .set([...p.favoriteTeams]);
     });
     this.svc.getAllSports().subscribe(sports => this.availableSports.set(sports));
     this.svc.getUpcomingEvents().subscribe();
   }
 
   // ── Cascading selection handlers ──────────────────────────────────────────
-  onSportSelected(sport: string) {
-    this.selectedLeague = '';
-    this.selectedTeam   = '';
+  onSportChange(sport: string) {
+    this.selectedSport.set(sport);
+    this.selectedLeague.set('');
+    this.selectedTeam.set('');
     this.availableLeagues.set([]);
     this.availableTeams.set([]);
     if (!sport) return;
@@ -58,8 +60,9 @@ export class SportsComponent implements OnInit {
     });
   }
 
-  onLeagueSelected(league: string) {
-    this.selectedTeam = '';
+  onLeagueChange(league: string) {
+    this.selectedLeague.set(league);
+    this.selectedTeam.set('');
     this.availableTeams.set([]);
     if (!league) return;
     this.loadingTeams.set(true);
@@ -69,32 +72,44 @@ export class SportsComponent implements OnInit {
     });
   }
 
-  // ── Add selected values to draft arrays ───────────────────────────────────
+  // ── Add / remove chips ────────────────────────────────────────────────────
   addSport() {
-    this.addUnique(this.draftSports, this.selectedSport);
-    this.selectedSport = '';
+    const v = this.selectedSport().trim();
+    if (!v || this.draftSports().includes(v)) return;
+    this.draftSports.update(a => [...a, v]);
+    this.selectedSport.set('');
+    this.selectedLeague.set('');
+    this.selectedTeam.set('');
+    this.availableLeagues.set([]);
+    this.availableTeams.set([]);
   }
 
   addLeague() {
-    this.addUnique(this.draftLeagues, this.selectedLeague);
-    this.selectedLeague = '';
+    const v = this.selectedLeague().trim();
+    if (!v || this.draftLeagues().includes(v)) return;
+    this.draftLeagues.update(a => [...a, v]);
+    this.selectedLeague.set('');
+    this.selectedTeam.set('');
+    this.availableTeams.set([]);
   }
 
   addTeam() {
-    this.addUnique(this.draftTeams, this.selectedTeam);
-    this.selectedTeam = '';
+    const v = this.selectedTeam().trim();
+    if (!v || this.draftTeams().includes(v)) return;
+    this.draftTeams.update(a => [...a, v]);
+    this.selectedTeam.set('');
   }
 
-  removeItem(sig: WritableSignal<string[]>, index: number) {
-    sig.update(arr => arr.filter((_: string, i: number) => i !== index));
-  }
+  removeSport(i: number)  { this.draftSports .update(a => a.filter((_, idx) => idx !== i)); }
+  removeLeague(i: number) { this.draftLeagues.update(a => a.filter((_, idx) => idx !== i)); }
+  removeTeam(i: number)   { this.draftTeams  .update(a => a.filter((_, idx) => idx !== i)); }
 
   // ── Save ──────────────────────────────────────────────────────────────────
   savePreferences() {
     const prefs: UserSportsPreferences = {
       favoriteSports:  this.draftSports(),
-      favoriteTeams:   this.draftTeams(),
-      favoriteLeagues: this.draftLeagues()
+      favoriteLeagues: this.draftLeagues(),
+      favoriteTeams:   this.draftTeams()
     };
     this.svc.updatePreferences(prefs).subscribe(() => {
       this.saveSuccess.set(true);
@@ -103,23 +118,16 @@ export class SportsComponent implements OnInit {
     });
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  private addUnique(sig: WritableSignal<string[]>, value: string) {
-    const v = value.trim();
-    if (!v || sig().includes(v)) return;
-    sig.update(arr => [...arr, v]);
-  }
-
+  // ── Event card helpers ────────────────────────────────────────────────────
   statusClass(status: string) {
-    return status === 'Live'
-      ? 'bg-green-100 text-green-700 ring-1 ring-green-300'
-      : status === 'Finished'
-        ? 'bg-gray-100 text-gray-500'
-        : 'bg-blue-50 text-blue-600';
+    return status === 'Live'     ? 'bg-green-100 text-green-700 ring-1 ring-green-300'
+         : status === 'Finished' ? 'bg-gray-100 text-gray-500'
+         : 'bg-blue-50 text-blue-600';
   }
 
   statusDot(status: string) {
-    return status === 'Live'     ? 'bg-green-500 animate-pulse' :
-           status === 'Finished' ? 'bg-gray-400'                : 'bg-blue-400';
+    return status === 'Live'     ? 'bg-green-500 animate-pulse'
+         : status === 'Finished' ? 'bg-gray-400'
+         : 'bg-blue-400';
   }
 }
