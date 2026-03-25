@@ -911,6 +911,44 @@
               "path": ["api", "v1", "sports", "upcoming"]
             }
           }
+        },
+        {
+          "name": "Metadata — All Sports (groups)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sports/metadata/sports",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sports", "metadata", "sports"]
+            }
+          }
+        },
+        {
+          "name": "Metadata — Leagues by Sport",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sports/metadata/leagues?sport=Soccer",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sports", "metadata", "leagues"],
+              "query": [{ "key": "sport", "value": "Soccer" }]
+            }
+          }
+        },
+        {
+          "name": "Metadata — Teams by League",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sports/metadata/teams?league=English%20Premier%20League",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sports", "metadata", "teams"],
+              "query": [{ "key": "league", "value": "English Premier League" }]
+            }
+          }
         }
       ]
     }

@@ -5,21 +5,18 @@ using COSIV.Repositories;
 namespace COSIV.Services;
 
 public class SportsAggregatorService(
-    IEnumerable<ISportsDataProvider> providers,
+    TheOddsApiProvider provider,
     IMongoRepository<User> userRepo,
     ILogger<SportsAggregatorService> logger) : ISportsAggregatorService
 {
-    // Use the first registered provider for metadata calls
-    private ISportsDataProvider Primary => providers.First();
-
     public Task<List<string>> GetAllSportsAsync(CancellationToken ct = default) =>
-        Primary.GetAllSportsAsync(ct);
+        provider.GetAllSportsAsync(ct);
 
     public Task<List<string>> GetLeaguesBySportAsync(string sport, CancellationToken ct = default) =>
-        Primary.GetLeaguesBySportAsync(sport, ct);
+        provider.GetLeaguesBySportAsync(sport, ct);
 
     public Task<List<string>> GetTeamsByLeagueAsync(string league, CancellationToken ct = default) =>
-        Primary.GetTeamsByLeagueAsync(league, ct);
+        provider.GetTeamsByLeagueAsync(league, ct);
 
     public async Task<List<SportsEventDto>> GetPersonalizedUpcomingEventsAsync(
         string userId, CancellationToken ct = default)
@@ -31,49 +28,58 @@ public class SportsAggregatorService(
             return [];
         }
 
-        var favSports  = user.FavoriteSports.Count > 0 ? user.FavoriteSports : ["Soccer"];
-        var favTeams   = user.FavoriteTeams  .Select(t => t.ToLowerInvariant()).ToHashSet();
-        var favLeagues = user.FavoriteLeagues.Select(l => l.ToLowerInvariant()).ToHashSet();
+        // FavoriteLeagues are sport titles (e.g. "English Premier League").
+        // FavoriteSports are group names (e.g. "Soccer") — we expand them to all sport titles in that group.
+        // Union both sets to determine which sport titles to fetch.
+        var allSportMetas = await provider.GetCachedSportsAsync(ct);
 
-        var from = DateTime.UtcNow.Date;
-        var to   = from.AddDays(7);
+        var sportTitlesFromGroups = allSportMetas
+            .Where(s => user.FavoriteSports.Any(g => string.Equals(g, s.Group, StringComparison.OrdinalIgnoreCase)))
+            .Select(s => s.Title)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var sportTitlesToFetch = sportTitlesFromGroups
+            .Union(user.FavoriteLeagues, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (sportTitlesToFetch.Count == 0)
+        {
+            // Nothing configured — fetch all active sports (up to a cap to preserve API budget)
+            sportTitlesToFetch = allSportMetas.Select(s => s.Title).Take(10).ToList();
+        }
 
         logger.LogInformation(
-            "[Sports] user={UserId} sports=[{Sports}] teams=[{Teams}] leagues=[{Leagues}]",
-            userId,
-            string.Join(',', favSports),
-            string.Join(',', user.FavoriteTeams),
-            string.Join(',', user.FavoriteLeagues));
+            "[Sports] user={UserId} fetching {Count} sport titles: [{Titles}]",
+            userId, sportTitlesToFetch.Count, string.Join(", ", sportTitlesToFetch));
 
-        // Strict opt-in: only fetch sports the user cares about
-        var fetchTasks = favSports
-            .SelectMany(sport => providers.Select(p => p.FetchUpcomingEventsAsync(sport, from, to, ct)));
+        var from = DateTime.UtcNow.Date;
+        var to   = from.AddDays(14);
+
+        var fetchTasks = sportTitlesToFetch.Select(title =>
+            provider.FetchUpcomingEventsAsync(title, from, to, ct));
 
         var results   = await Task.WhenAll(fetchTasks);
         var allEvents = results.SelectMany(e => e).ToList();
 
         logger.LogInformation("[Sports] Raw events fetched: {Count}", allEvents.Count);
 
-        // Strict filtering: user must have at least one matching team OR league.
-        // If they have a favourite sport but no teams/leagues configured, return nothing
-        // for that sport — requiring explicit opt-in rather than dumping all events.
-        bool hasFilter = favTeams.Count > 0 || favLeagues.Count > 0;
+        // Filter strictly by FavoriteTeams if any are configured.
+        // If no teams are set, return all events for the configured sports/leagues.
+        var favTeams = user.FavoriteTeams.Select(t => t.ToLowerInvariant()).ToHashSet();
 
         List<SportsEventDto> filtered;
-        if (hasFilter)
+        if (favTeams.Count > 0)
         {
             filtered = allEvents.Where(e =>
-                favLeagues.Contains(e.League.ToLowerInvariant()) ||
                 favTeams.Contains(e.HomeTeam.ToLowerInvariant()) ||
                 favTeams.Contains(e.AwayTeam.ToLowerInvariant()))
                 .ToList();
 
-            logger.LogInformation("[Sports] After preference filter: {Count} events.", filtered.Count);
+            logger.LogInformation("[Sports] After team filter: {Count} events.", filtered.Count);
         }
         else
         {
-            // No teams/leagues configured at all — return everything so the UI isn't blank
-            logger.LogInformation("[Sports] No team/league prefs set; returning all {Count} events.", allEvents.Count);
+            logger.LogInformation("[Sports] No team prefs; returning all {Count} events.", allEvents.Count);
             filtered = allEvents;
         }
 

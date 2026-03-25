@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Sports Tracker — The Odds API migration:** Replaced `TheSportsDbProvider` with `TheOddsApiProvider` as the single data source. `GET /v4/sports/` populates the sports/leagues metadata (cached 24 h); `GET /v4/sports/{key}/events` provides upcoming fixtures (cached 12 h via `IMemoryCache`). API key read from `SportsApis:TheOddsApiKey` user secret. `SportsAggregatorService` now expands `FavoriteSports` (groups) to sport titles, unions with `FavoriteLeagues` (titles), fetches events for the resulting sport keys, then filters strictly by `FavoriteTeams`. `services.AddMemoryCache()` registered in DI.
+
 - **Library — remove energy field:** `requiredEnergyLevel` removed from Add Book form (AI will evaluate it in the future); service sends `0` as placeholder; details page no longer displays it.
 - **Library — status select fix:** Replaced `[value]` on `<select>` with `[selected]` on each `<option>` so status changes from details are correctly reflected when returning to the library page; `updateStatus()` now does an optimistic signal update with rollback on error so the select never snaps back mid-flight.
 
