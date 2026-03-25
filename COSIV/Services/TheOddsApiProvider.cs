@@ -111,6 +111,17 @@ public class TheOddsApiProvider(
             .ToList();
     }
 
+    public async Task<List<SportsEventDto>> FetchEventsBySportKeyAsync(
+        string sportKey, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var sports = await GetCachedSportsAsync(ct);
+        var group  = sports.FirstOrDefault(s => s.Key == sportKey)?.Group ?? sportKey;
+        return (await GetCachedEventsAsync(sportKey, ct))
+            .Where(e => e.CommenceTime >= from && e.CommenceTime <= to)
+            .Select(e => MapToDto(e, group))
+            .ToList();
+    }
+
     // ── Cache helpers ─────────────────────────────────────────────────────────
 
     internal async Task<List<OddsApiSport>> GetCachedSportsAsync(CancellationToken ct)

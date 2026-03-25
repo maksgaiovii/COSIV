@@ -8,4 +8,8 @@ public record SportsEventDto(
     string   AwayTeam,
     DateTime MatchDate,
     string   Status       // "Upcoming" | "Live" | "Finished"
-);
+)
+{
+    /// <summary>True when this event was appended as a popular-events fallback, not a preference match.</summary>
+    public bool IsPopularFallback { get; init; } = false;
+}

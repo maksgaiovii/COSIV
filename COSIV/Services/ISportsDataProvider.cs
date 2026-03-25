@@ -13,4 +13,7 @@ public interface ISportsDataProvider
 
     /// <summary>Fetch upcoming events for ALL leagues within a sport group.</summary>
     Task<List<SportsEventDto>> FetchEventsBySportGroupAsync(string sportGroup, DateTime from, DateTime to, CancellationToken ct = default);
+
+    /// <summary>Fetch upcoming events by exact sport key (e.g. basketball_nba). Allows direct key-based queries without title resolution.</summary>
+    Task<List<SportsEventDto>> FetchEventsBySportKeyAsync(string sportKey, DateTime from, DateTime to, CancellationToken ct = default);
 }
