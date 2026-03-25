@@ -21,6 +21,10 @@ export class CalendarService {
     }).pipe(tap(events => this._events.set(events)));
   }
 
+  createEvent(summary: string, description: string, start: Date, end: Date) {
+    return this.http.post<CalendarEvent>(this.apiUrl, { summary, description, start, end });
+  }
+
   updateEvent(id: string, summary: string, description: string, start: string, end: string) {
     const body: UpdateEventRequest = { summary, description, start, end };
     return this.http.put<CalendarEvent>(`${this.apiUrl}/${id}`, body).pipe(

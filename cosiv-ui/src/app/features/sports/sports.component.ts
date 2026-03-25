@@ -2,7 +2,8 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SportsService } from '../../core/services/sports.service';
-import { UserSportsPreferences } from '../../core/models/sports.model';
+import { CalendarService } from '../../core/services/calendar.service';
+import { SportsEvent, UserSportsPreferences } from '../../core/models/sports.model';
 
 @Component({
   selector: 'app-sports',
@@ -11,7 +12,8 @@ import { UserSportsPreferences } from '../../core/models/sports.model';
   templateUrl: './sports.component.html'
 })
 export class SportsComponent implements OnInit {
-  readonly svc = inject(SportsService);
+  readonly svc      = inject(SportsService);
+  readonly calSvc   = inject(CalendarService);
 
   // ── Metadata dropdowns ────────────────────────────────────────────────────
   readonly availableSports  = signal<string[]>([]);
@@ -33,6 +35,12 @@ export class SportsComponent implements OnInit {
   readonly draftTeams   = signal<string[]>([]);
 
   readonly saveSuccess = signal(false);
+
+  // ── Calendar add-to state ─────────────────────────────────────────────────
+  // Set of event IDs currently being added to Google Calendar
+  readonly addingIds = signal<Set<string>>(new Set());
+  // Set of event IDs successfully added (shows checkmark)
+  readonly addedIds  = signal<Set<string>>(new Set());
 
   // ── Event bucketing ───────────────────────────────────────────────────────
   readonly personalizedEvents = computed(() =>
@@ -127,6 +135,34 @@ export class SportsComponent implements OnInit {
       setTimeout(() => this.saveSuccess.set(false), 3000);
     });
   }
+
+  // ── Add to Google Calendar ────────────────────────────────────────────────
+  addToCalendar(event: SportsEvent) {
+    if (this.addingIds().has(event.id) || this.addedIds().has(event.id)) return;
+
+    const start = new Date(event.matchDate);
+    const end   = new Date(start.getTime() + 2 * 60 * 60 * 1000); // +2 h
+
+    this.addingIds.update(s => new Set(s).add(event.id));
+
+    this.calSvc.createEvent(
+      `${event.homeTeam} vs ${event.awayTeam}`,
+      `${event.league} · ${event.sport}`,
+      start,
+      end
+    ).subscribe({
+      next: () => {
+        this.addingIds.update(s => { const n = new Set(s); n.delete(event.id); return n; });
+        this.addedIds .update(s => new Set(s).add(event.id));
+      },
+      error: () => {
+        this.addingIds.update(s => { const n = new Set(s); n.delete(event.id); return n; });
+      }
+    });
+  }
+
+  isAdding(id: string) { return this.addingIds().has(id); }
+  isAdded (id: string) { return this.addedIds ().has(id); }
 
   // ── Event card helpers ────────────────────────────────────────────────────
   statusClass(status: string) {

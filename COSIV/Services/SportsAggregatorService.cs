@@ -53,7 +53,7 @@ public class SportsAggregatorService(
         var favSports  = user.FavoriteSports .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var from = DateTime.UtcNow.Date;
-        var to   = from.AddDays(14);
+        var to   = from.AddDays(7);
 
         // ── Step 1: Resolve fetch tasks ───────────────────────────────────────
         // FavoriteLeagues → fetch by title
